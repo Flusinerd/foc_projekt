@@ -22,4 +22,4 @@ Im Aufbau gibt es **keinen SafeState-Taster mehr**. Ein Lauf von 30 s mit 1000 r
 
 Entscheidung des Menschen (2026-12-01): Der Taster wird aus Dokumentation und Abläufen genommen. Firmware, Modell und MIL-Test `SafeState_SW_ANF_03` bleiben unverändert. Der Eingang GPIO30 ist im Aufbau inaktiv. Not-Aus ist das Abschalten des Labornetzteils (AGENTS.md, Sicherheitsrahmen).
 
-Offen: Der Sicherheitsdialog von FOC Studio vor der ersten Freigabe fragt noch „SafeState-Taster griffbereit“ ab (`host/studio`, beschrieben in `docs/Installation.md`). Das ist nicht geändert, weil `host/` nur auf Anweisung angepasst wird.
+Der Sicherheitsdialog von FOC Studio vor der ersten Freigabe fragt auf Anweisung des Menschen jetzt „Der Ausgang des Netzteils lässt sich sofort abschalten (Not-Aus)“ statt des Tasters ab (`host/studio/ControlPanel.cpp`, Übersetzung, `docs/Installation.md`). Die Fehlermeldung „SafeState-Taster betätigt“ bleibt, weil die Firmware den Eingang weiterhin auswertet.
