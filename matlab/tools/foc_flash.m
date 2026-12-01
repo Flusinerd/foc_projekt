@@ -7,8 +7,8 @@ function foc_flash(model, freigabe, prep)
 %
 %   Nur nach ausdruecklicher Freigabe des Menschen in derselben Sitzung (AGENTS.md Regel 4).
 %   Die Build action wird nur im Speicher auf 'Build, load and run' gestellt; das Modell wird
-%   danach ohne Speichern geschlossen. Nach dem Flashen die Platine neu starten (CCS 21 stellt
-%   den Takt nicht wieder her).
+%   danach ohne Speichern geschlossen. Die Anwendung laeuft danach sofort; ein Neustart der
+%   Platine ist nicht noetig (2026-12-01: CAN 1 Mbit/s lief ohne Neustart, Takt korrekt).
 
 root = fileparts(fileparts(mfilename('fullpath')));
 if nargin < 2 || ~ischar(freigabe) || ~strcmp(freigabe, 'FREIGABE')
@@ -38,5 +38,5 @@ catch err
     rethrow(err);
 end
 close_system(model, 0);
-fprintf('Geflasht. Platine jetzt neu starten.\n');
+fprintf('Geflasht, Anwendung laeuft.\n');
 end
