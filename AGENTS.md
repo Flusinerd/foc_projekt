@@ -50,7 +50,7 @@ matlab -batch "cd('matlab'); foc_startup('legacy_f2838'); test_config" -logfile 
 
 Stand 2026-11-04: **Schritte 0–7 und A2 erledigt.** Tags `P1a` (365f7d0), `P1b` (bd15464, Grenzzyklus, siehe Diagnose), `P1b.1` (b451115, gültiger Stand). Schritt 6 in 6f5006d, Schritt 7 in 24d5f90, A2 in 0340c75. `app_speed` nutzt seit 6fb3c62 den **externen 25-MHz-Oszillator** (INTOSC2 zu ungenau für CAN 1 Mbit/s, `08_Takt_ext25_2026-11-03.md`). CAN auf der Hardware getestet (`08_CAN_Test_2026-11-03.md`), UART/External Mode nicht nutzbar (A8). Nächster Schritt: 8 nach `matlab/reports/08_Inbetriebnahme_Plan_2026-11-03.md`.
 
-Testfirmware ohne PWM liegt unter `matlab/models/test/` (Aufbau: `matlab/tools/foc_build_*probe.m`). Den Takt in Testmodellen immer mit `foc_probe_clock` setzen. Nur `UseInternalOsc`/`OSCCLK` zu ändern ergibt 100 MHz. CAN mitlesen: `host/tools/gsusb_can_check.ps1`. CAN-Register über JTAG: `host/tools/ccs_read_can_status.js`. Nach dem Flashen die Platine neu starten (CCS 21 stellt den Takt nicht wieder her).
+Testfirmware ohne PWM liegt unter `matlab/models/test/` (Aufbau: `matlab/tools/foc_build_*probe.m`). Den Takt in Testmodellen immer mit `foc_probe_clock` setzen. Nur `UseInternalOsc`/`OSCCLK` zu ändern ergibt 100 MHz. CAN mitlesen: `host/tools/gsusb_can_check.ps1`. CAN-Register über JTAG: `host/tools/ccs_read_can_status.js`.
 
 **Code erzeugen nur mit `foc_codegen`** (bricht ab, wenn die Build action nicht `Build` ist). **Flashen nur mit `foc_flash(model, 'FREIGABE')`** nach Freigabe des Menschen. In `app_speed.slx` ist die Build action seit 2026-11-04 dauerhaft `Build` (`foc_build_action`). Vorher hat ein reines `slbuild` geflasht (`08_S5_Fehler_Flash_2026-11-04.md`).
 
