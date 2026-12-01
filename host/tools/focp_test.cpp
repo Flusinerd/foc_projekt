@@ -7,10 +7,11 @@
 //   ack                                     acknowledge faults
 //   watch <s>                               print state/fault changes and Udc every 0.5 s
 //   record <signals> <div> <s> <csv>        telemetry without enabling the drive
-//   run <rpm> <s> <signals> <div> <csv> --freigabe
+//   run <rpm> <s> <signals> <div> <csv> --freigabe [--hb-stop <s>]
 //                                           <rpm> may be a step sequence "1000:3,2000:3,0:2" (rpm:s,...)
 //                                           ENABLE, speed reference, record, then reference 0 and
 //                                           DISABLE; stops at once on a fault or on Ctrl+C
+//                                           --hb-stop: heartbeat off <s> after ENABLE (COMM timeout test)
 //
 //   <signals>: comma separated names from focp_signals.def (ia,ib,ic,speed,hall_state,...).
 //   Transport: CANable/candleLight (gs_usb) at 1 Mbit/s, node 1; --sim uses the virtual drive.
@@ -35,6 +36,7 @@ using namespace std::chrono_literals;
 using fochost::Device;
 
 static std::atomic<bool> g_stop{false};
+static double g_hbStopAt = 0.0;   // --hb-stop <s>: heartbeat off <s> after ENABLE (0 = never)
 static void onSignal(int) { g_stop = true; }
 
 template <class F> static bool waitFor(F cond, std::chrono::milliseconds timeout)
@@ -138,8 +140,17 @@ static bool recordLoop(Device& d, double seconds, uint64_t& seq, bool abortOnFau
     bool ok = true;
     while (nowS() < tEnd && !g_stop) {
         printLog(d, seq);
+        if (g_hbStopAt > 0.0 && nowS() >= g_hbStopAt && d.heartbeat) {
+            d.heartbeat = false;                  // test of the drive's communication timeout
+            std::printf("%8.2f s  Lebenszeichen (HEARTBEAT) abgeschaltet\n", nowS());
+        }
         const auto st = d.status();
-        if (abortOnFault && st.valid && (st.faults || st.state == FOCP_ST_FAULT)) { ok = false; break; }
+        if (abortOnFault && st.valid && (st.faults || st.state == FOCP_ST_FAULT)) {
+            std::printf("%8.2f s  Fehler erkannt: 0x%04X (%s), Zustand %s\n", nowS(), st.faults,
+                        faultText(st.faults).c_str(), focp_state_name(st.state));
+            ok = false;
+            break;
+        }
         if (nowS() >= tPrint) { printStatus(d); tPrint = nowS() + 1.0; }
         std::this_thread::sleep_for(20ms);
     }
@@ -178,12 +189,14 @@ int main(int argc, char** argv)
 {
     std::signal(SIGINT, onSignal);
     bool sim = false, freigabe = false;
+    double hbStop = 0.0;
     int bitrate = 1000000;
     std::vector<const char*> a;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--sim")) sim = true;
         else if (!std::strcmp(argv[i], "--freigabe")) freigabe = true;
         else if (!std::strcmp(argv[i], "--bitrate") && i + 1 < argc) bitrate = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--hb-stop") && i + 1 < argc) hbStop = std::atof(argv[++i]);
         else a.push_back(argv[i]);
     }
     if (a.empty()) return usage();
@@ -301,6 +314,7 @@ int main(int argc, char** argv)
         dev.setReference(rpm);
         dev.enable();
         std::printf("%8.2f s  ENABLE, Soll %.0f rpm\n", nowS(), rpm);
+        if (hbStop > 0.0) g_hbStopAt = nowS() + hbStop;
         bool clean = recordLoop(dev, steps.front().second, seq, true);
         for (size_t k = 1; k < steps.size() && clean; ++k) {
             dev.setReference(steps[k].first);

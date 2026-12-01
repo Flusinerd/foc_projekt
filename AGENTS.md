@@ -123,7 +123,7 @@ Reihenfolge, damit der Aufbau zuerst mit Bekanntem geprüft wird:
 Sicherheitsrahmen, den der Mensch bestätigt:
 - Labornetzteil mit Strombegrenzung
 - Motor ohne Last, Welle frei
-- SafeState-Taster griffbereit
+- Not-Aus: Ausgang des Labornetzteils (PVDD) abschalten. Einen SafeState-Taster gibt es im Aufbau nicht mehr (2026-12-01). Der Eingang (GPIO30) bleibt in Firmware und MIL-Test unverändert.
 - PVDD beobachten
 
 **Rückspeisung:** Ein Labornetzteil nimmt keinen Strom auf. Bremsen (negatives i_q) kann die Zwischenkreisspannung hochtreiben. Für die ersten Läufe die Untergrenze des Drehzahlreglers auf 0 setzen (offene Aufgabe A2).
