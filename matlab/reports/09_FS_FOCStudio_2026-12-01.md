@@ -35,4 +35,12 @@ Nach dem ersten FOCP-Rahmen werden Zustand und bereits aktive Fehler einmal geme
 Nachweise:
 - `test_protocol`: Überspannung erzeugt EVENT 0x251 FAULT_SET mit Bit 0x0008, nach dem Ende FAULT_CLEAR. Alle 5 PC-Tests bestehen.
 - `foc_codegen`: 0 Warnungen. Der erste Lauf meldete wieder fälschlich „Dirty“, die Modelle waren unverändert.
-- Hardware: steht noch aus.
+- **Hardware (Stand 5e4a707, geflasht):** Ereignisliste nach Verbinden und Überstrom-Test (`inv.I_max` = 2 A, Freigeben, 15 A, Quittieren):
+  - 14:04:54.255 Verbunden
+  - 14:04:54.318 Zustand: Bereit
+  - 14:05:20.423 **Fehler: Überstrom** (Stufe Fehler, mit Hinweistext)
+  - 14:05:20.423 Zustand: Fehler
+  - 14:05:37.712 Quittiert: Überstrom
+  - 14:05:37.712 Zustand: Bereit
+
+  Bilder `09_FS_13` bis `09_FS_15`. Der kurze Zustand „In Betrieb“ zwischen Freigeben und Trip erscheint nicht, weil beides innerhalb eines STATUS-Takts (100 ms) lag. **Befund behoben.**
