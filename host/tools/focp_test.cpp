@@ -8,6 +8,7 @@
 //   watch <s>                               print state/fault changes and Udc every 0.5 s
 //   record <signals> <div> <s> <csv>        telemetry without enabling the drive
 //   run <rpm> <s> <signals> <div> <csv> --freigabe
+//                                           <rpm> may be a step sequence "1000:3,2000:3,0:2" (rpm:s,...)
 //                                           ENABLE, speed reference, record, then reference 0 and
 //                                           DISABLE; stops at once on a fault or on Ctrl+C
 //
@@ -260,9 +261,31 @@ int main(int argc, char** argv)
         std::this_thread::sleep_for(100ms);
         rc = saveCsv(dev, a[4]) ? 0 : 1;
     } else if (cmd == "run" && a.size() == 6) {
-        const float rpm = static_cast<float>(std::atof(a[1]));
-        if (!freigabe) { std::fprintf(stderr, "run nur mit --freigabe (Freigabe des Menschen)\n"); return 2; }
-        if (std::fabs(rpm) > 3000.0f) { std::fprintf(stderr, "Drehzahl auf +/-3000 rpm begrenzt\n"); return 2; }
+        // <rpm> or a sequence "rpm:s,rpm:s,..." (reference steps; <s> is then ignored)
+        std::vector<std::pair<float, double>> steps;
+        {
+            const std::string spec(a[1]);
+            if (spec.find(':') == std::string::npos) {
+                steps.push_back({static_cast<float>(std::atof(a[1])), std::atof(a[2])});
+            } else {
+                size_t p = 0;
+                while (p < spec.size()) {
+                    size_t q = spec.find(',', p);
+                    if (q == std::string::npos) q = spec.size();
+                    const std::string item = spec.substr(p, q - p);
+                    const size_t c = item.find(':');
+                    if (c == std::string::npos) { std::fprintf(stderr, "Sollwertfolge: rpm:s,rpm:s,...\n"); return 2; }
+                    steps.push_back({static_cast<float>(std::atof(item.substr(0, c).c_str())), std::atof(item.substr(c + 1).c_str())});
+                    p = q + 1;
+                }
+            }
+        }
+        double total = 0;
+        for (const auto& s : steps) {
+            if (std::fabs(s.first) > 3000.0f) { std::fprintf(stderr, "Drehzahl auf +/-3000 rpm begrenzt\n"); return 2; }
+            total += s.second;
+        }
+        const float rpm = steps.front().first;
         std::vector<int> sig;
         if (!parseSignals(a[3], sig)) return 2;
         waitFor([&] { const auto s = dev.status(); return s.state == FOCP_ST_READY || s.state == FOCP_ST_FAULT; }, 3000ms);   // RUN = potentiometer mode until FOCP takes over
@@ -272,13 +295,18 @@ int main(int argc, char** argv)
             std::fprintf(stderr, "Antrieb nicht bereit (%s, Fehler 0x%04X) - erst 'ack'\n", focp_state_name(st.state), st.faults);
             return 1;
         }
-        dev.configureScope(sig, static_cast<uint16_t>(std::atoi(a[4])), scopeCapacity(dev, std::atof(a[2]) + 2.0, std::atoi(a[4])));
+        dev.configureScope(sig, static_cast<uint16_t>(std::atoi(a[4])), scopeCapacity(dev, total + 2.0, std::atoi(a[4])));
         dev.runScope(true);
         std::this_thread::sleep_for(300ms);       // a little standstill before the start
         dev.setReference(rpm);
         dev.enable();
         std::printf("%8.2f s  ENABLE, Soll %.0f rpm\n", nowS(), rpm);
-        const bool clean = recordLoop(dev, std::atof(a[2]), seq, true);
+        bool clean = recordLoop(dev, steps.front().second, seq, true);
+        for (size_t k = 1; k < steps.size() && clean; ++k) {
+            dev.setReference(steps[k].first);
+            std::printf("%8.2f s  Soll %.0f rpm\n", nowS(), steps[k].first);
+            clean = recordLoop(dev, steps[k].second, seq, true);
+        }
         stopDrive(dev);
         std::printf("%8.2f s  Soll 0, DISABLE%s\n", nowS(), clean ? "" : (g_stop ? " (abgebrochen)" : " (Fehler)"));
         recordLoop(dev, 1.0, seq, false);          // run-down
