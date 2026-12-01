@@ -21,7 +21,7 @@
 | | |
 |---|---|
 | **STOPP** | Knopf oben rechts, **Leertaste** oder **Esc** – in jedem Fenster des Programms. Deshalb lösen Leertaste und Esc keine anderen Knöpfe aus; dafür gibt es die unterstrichenen Buchstaben (Alt + Buchstabe) und Enter in Dialogen. |
-| Freigeben | Nur im Zustand „Bereit“ mit gewähltem Regelmodus. Vor der ersten Freigabe an echter Hardware fragt ein Sicherheitsdialog vier Punkte ab (Netzteil strombegrenzt, Welle frei, SafeState-Taster griffbereit, Spannung im Blick). |
+| Freigeben | Nur im Zustand „Bereit“ mit gewähltem Regelmodus. Vor der ersten Freigabe an echter Hardware fragt ein Sicherheitsdialog vier Punkte ab (Netzteil strombegrenzt, Welle frei, Netzteil sofort abschaltbar (Not-Aus), Spannung im Blick). |
 | Expertenmodus | *Ansicht → Expertenmodus* mit Rückfrage: Parameter ändern/importieren, Scope, Kalibrierungen, Parameter des virtuellen Antriebs. |
 
 ## 2. Für Entwickler: bauen

@@ -203,7 +203,7 @@ bool ControlPanel::confirmSafety()
     const QString items[] = {
         tr("&1  The power supply is current-limited."),
         tr("&2  The motor shaft can turn freely; nothing and nobody is in the way."),
-        tr("&3  The safe-state button is within reach."),
+        tr("&3  The power supply output can be switched off at once (emergency stop)."),
         tr("&4  The supply voltage is being watched (braking can raise it)."),
     };
     std::vector<QCheckBox*> boxes;

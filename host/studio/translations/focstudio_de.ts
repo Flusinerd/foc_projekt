@@ -349,8 +349,8 @@
     </message>
     <message>
         <location filename="../ControlPanel.cpp" line="206"/>
-        <source>&amp;3  The safe-state button is within reach.</source>
-        <translation>&amp;3  Der SafeState-Taster ist griffbereit.</translation>
+        <source>&amp;3  The power supply output can be switched off at once (emergency stop).</source>
+        <translation>&amp;3  Der Ausgang des Netzteils lässt sich sofort abschalten (Not-Aus).</translation>
     </message>
     <message>
         <location filename="../ControlPanel.cpp" line="207"/>
