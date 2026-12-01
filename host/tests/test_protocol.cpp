@@ -340,10 +340,21 @@ static void testC28xGlue()
     while (focp_target_tx_pop(&id, d, &len)) {}
     for (int i = 0; i < 250; ++i)
         focp_c28x_step(0, 1, 0, 0, 1, 1, 0.0f, 4000.0f, 31.0f, z, 56.0f, 13.856f, 30.0f, 3, 15.0f, 3.0f, &active, &fm, &ref, &mode);
-    bool ov = false;
-    while (focp_target_tx_pop(&id, d, &len))
+    bool ov = false, evSet = false;
+    while (focp_target_tx_pop(&id, d, &len)) {
         ov = ov || (id == 0x231 && (d[2] & FOCP_FAULT_OVERVOLTAGE));
+        // EVENT (0x251): [0] = event, [1..2] = code -> FAULT_SET with the overvoltage bit
+        evSet = evSet || (id == 0x251 && d[0] == FOCP_EV_FAULT_SET && (d[1] & FOCP_FAULT_OVERVOLTAGE));
+    }
     CHECK(ov);
+    CHECK(evSet);
+    // overvoltage gone -> FAULT_CLEAR event
+    bool evClr = false;
+    for (int i = 0; i < 250; ++i)
+        focp_c28x_step(0, 0, 0, 0, 1, 1, 0.0f, 4000.0f, 24.0f, z, 56.0f, 13.856f, 30.0f, 3, 15.0f, 3.0f, &active, &fm, &ref, &mode);
+    while (focp_target_tx_pop(&id, d, &len))
+        evClr = evClr || (id == 0x251 && d[0] == FOCP_EV_FAULT_CLEAR && (d[1] & FOCP_FAULT_OVERVOLTAGE));
+    CHECK(evClr);
 
     // software overcurrent: 0.5 PU * 56 A = 28 A > 15 A -> trip, OC_SW, ENABLE refused until ACK
     auto statusFaults = [&]() {

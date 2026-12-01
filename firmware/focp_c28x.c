@@ -139,6 +139,7 @@ volatile uint16_t focp_c28x_boot_trips;
  * by the speed task, [8] ms of the start-up clear, [9] largest |i| before arming (A). */
 volatile float focp_c28x_trip_diag[10];
 static uint32_t s_ms;
+static uint16_t s_ev_faults, s_ev_state;      /* last reported in an EVENT (FOCP mode only) */
 
 /* Values compiled into the firmware. LOAD_DEFAULTS restores these and not the table defaults,
  * whose spd.Iq_min = -5 A would brake into a lab supply. */
@@ -200,7 +201,7 @@ void focp_c28x_step(uint16_t undervoltage, uint16_t overvoltage, uint16_t freemo
 {
     float arg, span, ref;
     uint16_t mode;
-    uint16_t cmd, faults, fm, k, tripped;
+    uint16_t cmd, faults, fm, k, tripped, state;
 
     s_i_base = i_base; s_v_base = v_base; s_n_base = n_base;
     s_i_sum_max = i_sum_max;
@@ -219,6 +220,8 @@ void focp_c28x_step(uint16_t undervoltage, uint16_t overvoltage, uint16_t freemo
         s_trip_reason = TRIP_HW;
         focp_c28x_boot_trips = 0u;
         s_ms = 0u;
+        s_ev_faults = 0u;
+        s_ev_state = 0xFFFFu;                   /* first STATUS in FOCP mode reports the state */
         for (k = 0; k < 10u; ++k) focp_c28x_trip_diag[k] = 0.0f;
         s_ic_acc = s_ic_n = 0u;
         s_ic_valid = s_sum_cnt = 0u;
@@ -275,8 +278,19 @@ void focp_c28x_step(uint16_t undervoltage, uint16_t overvoltage, uint16_t freemo
                 faults |= s_trip_reason == TRIP_SUM ? FOCP_FAULT_CURRENT_SUM
                         : (s_trip_reason == TRIP_SW_OC ? FOCP_FAULT_OC_SW : FOCP_FAULT_OC_HW);
             fm = (uint16_t)(undervoltage || overvoltage || freemode_can || hot_temp || !safe_state || (s_active && !s_enabled));
-            focp_target_status((s_comm_fault || tripped) ? FOCP_ST_FAULT : (fm ? FOCP_ST_READY : FOCP_ST_RUN),
-                               FOCP_MODE_SPEED, FOCP_SENS_HALL, faults, udc, temp);
+            state = (s_comm_fault || tripped) ? FOCP_ST_FAULT : (fm ? FOCP_ST_READY : FOCP_ST_RUN);
+            focp_target_status(state, FOCP_MODE_SPEED, FOCP_SENS_HALL, faults, udc, temp);
+            /* EVENTs on changes (2026-12-01): FOC Studio builds its event history from them; before,
+             * faults and state changes were only visible in STATUS. Only in FOCP mode, so nothing is
+             * queued while no host listens; the first STATUS cycle after the first frame reports
+             * the faults that are already active. */
+            if (s_active) {
+                if (faults & (uint16_t)~s_ev_faults) focp_target_event(FOCP_EV_FAULT_SET, faults & (uint16_t)~s_ev_faults, s_ms);
+                if (s_ev_faults & (uint16_t)~faults) focp_target_event(FOCP_EV_FAULT_CLEAR, s_ev_faults & (uint16_t)~faults, s_ms);
+                if (state != s_ev_state) focp_target_event(FOCP_EV_STATE, state, s_ms);
+                s_ev_faults = faults;
+                s_ev_state = state;
+            }
         }
     }
 

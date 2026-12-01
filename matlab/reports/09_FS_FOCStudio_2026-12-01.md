@@ -22,3 +22,17 @@ Bilder: `img/09_FS_1_Verbinden.png` … `09_FS_12_Ereignisse.png`.
 - **Kriterium 3, Fehleranzeige:** Aktive Fehler werden in der Übersicht mit Text und Hinweis angezeigt. Die übrigen Schutzfunktionen sind über die Fehlerbits im STATUS gleich angebunden und mit `focp_test` nachgewiesen (`09_S_Sicherheit_2026-12-01.md`, `09_Ueberstrom_2026-11-20.md`).
 - **Befund Ereignisliste:** Die Ereignisliste von FOC Studio füllt sich aus EVENT-Meldungen des Antriebs. Die Firmware von `app_speed` (`firmware/focp_c28x.c`) sendet keine EVENTs (`focp_target_event` wird nie aufgerufen), sie meldet Zustand und Fehler nur im STATUS. Am echten Antrieb bleibt die Historie daher leer. Mit dem virtuellen Antrieb funktioniert sie. Behebung (offen): EVENT bei jeder Änderung von Zustand oder Fehlerbits in `focp_c28x_step`, oder FOC Studio leitet Ereignisse aus den STATUS-Änderungen ab.
 - **Software-Überstrom** heißt in FOC Studio „Überstrom“, der Hardware-Trip „Hardware-Überstrom“ (`host/studio/FaultText.cpp`).
+
+## Behebung Ereignisliste (2026-12-01)
+
+`focp_c28x_step` sendet jetzt im STATUS-Takt (100 ms) bei Änderungen EVENT-Meldungen. Gesendet wird nur im FOCP-Betrieb, damit ohne Host nichts aufläuft:
+- `FOCP_EV_FAULT_SET` mit den neu gesetzten Fehlerbits
+- `FOCP_EV_FAULT_CLEAR` mit den gelöschten Fehlerbits
+- `FOCP_EV_STATE` mit dem neuen Zustand
+
+Nach dem ersten FOCP-Rahmen werden Zustand und bereits aktive Fehler einmal gemeldet. FOC Studio (`Device.cpp`, `FOCP_FN_EVENT`) trägt sie in die Ereignisliste ein, mit Stufe Fehler bzw. Info.
+
+Nachweise:
+- `test_protocol`: Überspannung erzeugt EVENT 0x251 FAULT_SET mit Bit 0x0008, nach dem Ende FAULT_CLEAR. Alle 5 PC-Tests bestehen.
+- `foc_codegen`: 0 Warnungen. Der erste Lauf meldete wieder fälschlich „Dirty“, die Modelle waren unverändert.
+- Hardware: steht noch aus.
