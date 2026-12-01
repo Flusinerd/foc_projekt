@@ -64,7 +64,7 @@ Umdrehung liefern. Bei \SI{200}{\per\minute} liegen zwischen zwei Flanken
 \subsection{Umrechnung in normierte Größen}
 
 Das Modell rechnet in \ac{PU}. Die Verstärkungen müssen daher mit den Bezugsgrößen
-umgerechnet werden, und zwar mit denen, die im Modell tatsächlich wirken. Wie Befund B4 zeigt,
+umgerechnet werden. Wie Befund B4 zeigt,
 sind das nicht die Werte aus der Struktur \texttt{PU\_System} der \ac{MA}. Die Bezugsgrößen
 werden deshalb in \skript{foc\_pu\_system} aus der Signalkette abgeleitet:
 
@@ -89,29 +89,29 @@ Drehzahlreglers $K_{p,\mathrm{PU}} = K_{p,\mathrm{SI}} \cdot \omega_\mathrm{base
 \skript{test\_config} prüft die Auslegung, indem es die Verstärkungen in SI-Einheiten
 zurückrechnet und den Betrag des offenen Drehzahlkreises bei $f_c$ auswertet.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Ausgelegte Reglerparameter (Profil \texttt{datasheet},
     $T_s = \SI{50}{\micro\second}$, $T_{s,n} = \SI{0,5}{\milli\second}$)}
   \label{tab:auslegung}
-  \small
-  \begin{tabular}{@{}lrrr@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllll@{}}
     \toprule
-    Größe & SI & \ac{PU} & Bemerkung \\
+    \textbf{Regler} & \textbf{Größe} & \textbf{SI} & \textbf{\acs{PU}} & \textbf{Berechnung} \\
     \midrule
-    \multicolumn{4}{@{}l}{\textit{Stromregler ($d$ und $q$)}} \\
-    $K_p$ & \SI{0,253}{\volt\per\ampere} & \num{1,031} & $L/(2\sigma)$ \\
-    $T_n$ & \SI{1,69}{\milli\second} & & $L/R_s$ \\
-    $K_i$ & & \SI{606}{\per\second} & $K_p/T_n$ \\
-    $f_c$ & \SI{1,06}{\kilo\hertz} & & $1/(2\pi\cdot 2\sigma)$ \\
+    Strom ($d$, $q$)
+      & $K_p$ & \SI{0,253}{\volt\per\ampere} & \num{1,031}      & $L/(2\sigma)$ \\
+      & $K_i$ & --                           & \SI{606}{\per\second} & $K_p/T_n$ \\
+      & $T_n$ & \multicolumn{2}{l}{\SI{1,69}{\milli\second}}   & $L/R_s$ \\
+      & $f_c$ & \multicolumn{2}{l}{\SI{1,06}{\kilo\hertz}}     & $1/(2\pi\cdot 2\sigma)$ \\
     \midrule
-    \multicolumn{4}{@{}l}{\textit{Drehzahlregler}} \\
-    $K_p$ & \num{0,0053}\,A/min$^{-1}$ & \num{0,380} & $J\omega_c/K_t$ \\
-    $T_n$ & \SI{127}{\milli\second} & & $4/\omega_c$ \\
-    $K_i$ & & \SI{2,99}{\per\second} & $K_p/T_n$ \\
-    $f_c$ & \SI{5}{\hertz} & & gewählt \\
+    Drehzahl
+      & $K_p$ & \num{0,0053}\,A/min$^{-1}$   & \num{0,380}      & $J\omega_c/K_t$ \\
+      & $K_i$ & --                           & \SI{2,99}{\per\second} & $K_p/T_n$ \\
+      & $T_n$ & \multicolumn{2}{l}{\SI{127}{\milli\second}}    & $4/\omega_c$ \\
+      & $f_c$ & \multicolumn{2}{l}{\SI{5}{\hertz}}             & gewählt \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 % ---------------------------------------------------------------
@@ -124,30 +124,32 @@ Die Korrekturen werden von \skript{foc\_apply\_fixes} in der Bibliothek ausgefü
 für Strom- und Drehzahlregler (\cref{tab:fixes}). Beide stellen die PID-Blöcke auf eine
 Integralverstärkung in \si{\per\second} um (\texttt{UseKiTs = off}). Damit gibt es nur noch
 eine Interpretation des Parameters, und die Ursache von B1 entfällt unabhängig davon, wie
-\texttt{UseKiTs} im Altmodell gemeint war.
+\texttt{UseKiTs} im Altmodell gemeint war. Die Begrenzung des Drehzahlreglers bleibt in
+diesem Schritt unverändert; sie wird in \cref{ch:schutz} als Parameter herausgeführt.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Korrekturen an den PID-Blöcken durch \skript{foc\_apply\_fixes}}
   \label{tab:fixes}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X
-      >{\raggedright\arraybackslash}X@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
     \toprule
-    Parameter & vorher (Altmodell) & nachher \\
+    \textbf{Regler} & \textbf{Parameter} & \textbf{vorher (Altmodell)} & \textbf{nachher} \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{Stromregler $d$, $q$ (\texttt{current\_pi}, B2)}} \\
-    $P$ & \texttt{Kp\_i - 0.0002} & \texttt{Kp\_i} \\
-    $I$ & \texttt{Ki\_texas*Ts}, \texttt{UseKiTs = on} & \texttt{Ki\_i} in \si{\per\second},
-      \texttt{UseKiTs = off} \\
-    Ausgang & $[0,\ 1]$ & $[-1,\ 1]$ \\
+    Strom ($d$, $q$)
+      & $K_p$            & \texttt{Kp\_i - 0.0002}  & \texttt{Kp\_i} \\
+    {\footnotesize Befund B2}
+      & $K_i$            & \texttt{Ki\_texas*Ts}    & \texttt{Ki\_i} \\
+      & \texttt{UseKiTs} & \texttt{on}              & \texttt{off} \\
+      & Begrenzung       & $[0,\ 1]$                & $[-1,\ 1]$ \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{Drehzahlregler (\texttt{speed\_pi}, B1)}} \\
-    $I$ & \texttt{Ki\_speed\_texas*Ts\_speed}, \texttt{UseKiTs = on}
-      & \texttt{Ki\_speed} in \si{\per\second}, \texttt{UseKiTs = off} \\
-    Ausgang & $[-0{,}5,\ 1]$ & unverändert (später parametriert, \cref{ch:schutz}) \\
+    Drehzahl
+      & $K_i$            & \texttt{Ki\_speed\_texas*Ts\_speed} & \texttt{Ki\_speed} \\
+    {\footnotesize Befund B1}
+      & \texttt{UseKiTs} & \texttt{on}              & \texttt{off} \\
+      & Begrenzung       & $[-0{,}5,\ 1]$           & unverändert \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular*}
 \end{table}
 
 \subsection{Versuchsplan}
@@ -167,21 +169,25 @@ springt bei $t = \SI{1}{\second}$ von 0 auf \SI{0,25}{PU}, das Streckenmodell is
     Begrenzung auf $[0, 1]$ aufgehoben ist.
 \end{itemize}
 
-Die Erwartungen wurden vor den Läufen festgelegt: In Lauf A ist $u_{d,\min} \geq 0$ und
-$\bar e_n \neq 0$; in Lauf B ist $e_{iq,\mathrm{rms}}$ deutlich kleiner als in A; in Lauf C
-gilt zusätzlich $\bar e_n \approx 0$.
+Die Erwartungen wurden vor den Läufen festgelegt:
+\begin{itemize}
+	\item In Lauf \textbf{A} ist $u_{d,\min} \geq 0$ und $\bar e_n \neq 0$
+	\item In Lauf \textbf{B} ist $e_{iq,\mathrm{rms}}$ deutlich kleiner als in A.
+	\item In Lauf \textbf{C}
+	gilt zusätzlich $\bar e_n \approx 0$.
+\end{itemize}
 
 \subsection{Ergebnis}
 
-\Cref{tab:p1b} zeigt die Kennzahlen. Formal ist jede Erwartung erfüllt. Die Zeitverläufe
+\Cref{tab:p1b} zeigt die Kennzahlen der Simulationen. Formal ist jede Erwartung erfüllt. Die Zeitverläufe
 in \cref{fig:p1b_e0} zeigen jedoch, dass in den Läufen B und C die $d$-Spannung ab etwa
-\SI{0,05}{\second} fast rechteckförmig zwischen $\pm 0{,}9$ springt, mit etwa
-\SI{325}{\hertz} und bis zum Ende des Laufs. Der Wert $u_{d,\min} = -0{,}94$ ist also die
+\SI{0,05}{\second} fast rechteckförmig bis zum Ende des Laufs zwischen $\pm 0{,}9$, mit etwa
+\SI{325}{\hertz}, springt. Der Wert $u_{d,\min} = -0{,}94$ ist also die
 Amplitude einer Dauerschwingung und kein Beleg für eine sinnvoll genutzte negative
 Spannung. Der niedrige Wert von $e_{iq,\mathrm{rms}}$ ergibt sich, weil der Sollwert im
 eingeschwungenen Zustand klein ist. Erst $e_{id,\mathrm{rms}} = 0{,}23$ zeigt die Schwingung.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Kennzahlen P1b (\SI{8}{\second}, Auswertung \SIrange{6,4}{8}{\second})}
   \label{tab:p1b}
@@ -197,7 +203,7 @@ eingeschwungenen Zustand klein ist. Erst $e_{id,\mathrm{rms}} = 0{,}23$ zeigt di
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\linewidth]{P1b_diag_E0_P1b_Referenz}
   \caption{Stand P1b (korrigierte Regler, ursprüngliches Sensormodell): Drehzahl, $i_q$,
@@ -215,8 +221,7 @@ der Zeitverläufe, insbesondere von $u_d$ und $i_d$.
 \label{sec:grenzzyklus}
 
 Die Schwingung wurde nicht durch Nachstellen der Reglerparameter behandelt, sondern zunächst
-rein lesend untersucht. Logging-Einstellungen wurden nur im Arbeitsspeicher gesetzt, die
-Modelle nach jedem Lauf ohne Speichern geschlossen.
+rein lesend untersucht.
 
 \subsection{Vorzeichen des Regelkreises}
 
@@ -248,14 +253,14 @@ sondern sichtbar gemacht.
 
 \subsection{Experimente zur Bestätigung}
 
-Um die Ursache einzugrenzen, wurden drei Varianten nur im Arbeitsspeicher simuliert
+Um die Ursache einzugrenzen, wurden drei Varianten simuliert
 (\cref{tab:diag}). Eine Drehung des Rotorwinkels um \SI{180}{\degree} (E1) kehrt nur das
 Momentvorzeichen um, der Kreis bleibt mitgekoppelt. Eine Invertierung der Strommessung (E2)
 beseitigt die Schwingung vollständig. Wird zusätzlich die Auslegung auf die im
 Simulationspfad wirksame Bezugsgröße angepasst (E3), folgt der Iststrom dem Sollwert nahezu
 deckungsgleich.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Diagnoseexperimente (nur im Arbeitsspeicher, \SI{1,6}{\second},
     Auswertung \SIrange{1,28}{1,6}{\second})}
@@ -275,8 +280,7 @@ deckungsgleich.
 
 \subsection{Ursache: Polarität der Strommessung}
 
-Ob die Invertierung der Strommessung der richtige Ort der Korrektur ist, lässt sich nur
-an der realen Hardware entscheiden. Die Unterlagen des \ac{EVM} wurden deshalb ausgewertet.
+Ob die Invertierung der Strommessung der richtige Ort der Korrektur ist, lässt sich durch eine Überprüfung an der Hardware feststellen. Deshalb wurden die technischen Unterlagen des \ac{EVM} ausgewertet.
 Das Benutzerhandbuch \cite{ti_slvubv6} nennt Shunt (\SI{3}{\milli\ohm}), Verstärkung
 (\SI{10}{\volt\per\volt}) und Offset (\SI{1,65}{\volt}), aber nicht die Polarität. Aus der
 Netzliste des Schaltplans \cite{ti_slvc817} folgt: Der Strommessverstärker ist ein
@@ -286,8 +290,10 @@ liegt. Damit gilt
 \begin{equation}
   U_\mathrm{ISEN} = \SI{1,65}{\volt} + \SI{29,9}{\milli\volt\per\ampere} \cdot I_{\mathrm{Shunt}\downarrow},
 \end{equation}
-wobei $I_{\mathrm{Shunt}\downarrow}$ von der FET-Source nach Masse fließt. Ein Strom, der in
-den Motor fließt, kommt während der Low-Side-Leitphase von Masse durch den Shunt nach oben.
+wobei $I_{\mathrm{Shunt}\downarrow}$ von der FET-Source nach Masse positiv gezählt wird.
+Ein in den Motor fließender Strangstrom durchfließt den Shunt während der Leitphase des
+Low-Side-FET in Gegenrichtung, von Masse zur Source. Für ihn gilt
+$I_{\mathrm{Shunt}\downarrow} < 0$.
 \textbf{Ein positiver Strangstrom ergibt also einen \ac{ADC}-Wert unter \SI{1,65}{\volt}.}
 
 Das Sensormodell der Simulation bildete diese Umkehr nicht ab. Es enthielt außerdem nur den
@@ -298,7 +304,7 @@ erklärt diese Negation mit unterschiedlichen Drehrichtungskonventionen. Nach di
 kompensiert sie tatsächlich die invertierende Strommessung des \ac{EVM}
 (\cref{tab:vorzeichen}).
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Vorzeichen im Stromregelkreis}
   \label{tab:vorzeichen}
@@ -349,7 +355,7 @@ ist. Anschließend wurden die Läufe A, B und C mit denselben Korrekturen wie in
 
 \Cref{tab:p1b1} zeigt die Kennzahlen, \cref{fig:p1b1} die Zeitverläufe von Lauf C.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Kennzahlen P1b.1 (\SI{8}{\second}, Auswertung \SIrange{6,4}{8}{\second})}
   \label{tab:p1b1}
@@ -365,7 +371,7 @@ ist. Anschließend wurden die Läufe A, B und C mit denselben Korrekturen wie in
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\linewidth]{P1b_C_plus_speed_pi}
   \caption{Stand P1b.1, Lauf C (Strom- und Drehzahlregler korrigiert): Drehzahl, $i_q$ und

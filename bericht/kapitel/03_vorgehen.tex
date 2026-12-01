@@ -29,7 +29,7 @@ Absicherung, die in den folgenden Kapiteln nacheinander genutzt werden:
 Die Entwicklungsumgebung entspricht der Hauptversion der \ac{MA}, sodass das Altmodell ohne
 Versionsmigration geöffnet und übersetzt werden kann (\cref{tab:toolchain}).
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Eingesetzte MATLAB-Produkte (R2023a Update 8)}
   \label{tab:toolchain}
@@ -169,7 +169,7 @@ PWM-Periode oder Reglerverstärkungen werden aus Rohdaten berechnet und nicht vo
 eingetragen. Die Annahmen, die in eine Ableitung eingehen, stehen als Kommentar daneben, etwa
 dass Widerstand und Induktivität im Datenblatt des Motors Klemmenwerte sind.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Konfigurationsskripte unter \datei{matlab/config/} und \datei{matlab/design/}}
   \label{tab:konfigdateien}
@@ -195,7 +195,7 @@ dass Widerstand und Induktivität im Datenblatt des Motors Klemmenwerte sind.
 Über das Argument von \skript{foc\_startup} kann eines von zwei Profilen geladen werden
 (\cref{tab:profile}). Das geladene Profil steht anschließend in der Variablen
 \texttt{foc\_active\_profile}. Dadurch ist es Prüfskripten und Berichte möglich das geladene Profil zu erkennen.
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Konfigurationsprofile}
   \label{tab:profile}

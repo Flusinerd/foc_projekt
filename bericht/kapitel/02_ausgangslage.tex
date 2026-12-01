@@ -36,7 +36,7 @@ Der Frequenzumrichter besteht aus drei Baugruppen (\cref{fig:zielsystem}):
 \end{description}
 \endgroup
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       node distance=8mm and 14mm,
@@ -77,7 +77,7 @@ wenn die Low-Side-Schalter leiten und die Shunts den Strom sehen. Der Interrupt 
 dieser Wandlung ruft die Stromregelung auf. Damit ist die Stromregelung fest an die
 \ac{PWM}-Periode von \SI{50}{\micro\second} gekoppelt.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Von der Firmware der \ac{MA} genutzte Peripherie (CPU1)}
   \label{tab:peripherie}
@@ -119,7 +119,7 @@ Binärdatei \datei{params\_f2838.mat}. Beide Dateien sind im Repository unverän
 \datei{matlab/models/legacy/} abgelegt und dienen in dieser Arbeit als Referenz für alle
 Vergleiche. \Cref{fig:impmodel} zeigt die oberste Modellebene.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       font=\footnotesize,
@@ -231,7 +231,7 @@ feldorientierte Regelung selbst (SW\_ANF\_06) und die Hall-Auswertung (SW\_ANF\_
 nur auf der Hardware gezeigt, nicht modellbasiert getestet. Die Testdatei
 \datei{Testfile\_F2838.mldatx} ist Teil der \ac{MA}.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{\ac{MIL}-Tests der \ac{MA} \cite{akguel2023}}
   \label{tab:mil_ma}
@@ -278,7 +278,7 @@ Bevor das Modell umgebaut wurde, wurden Reglerblöcke, Parameterdatei und Messke
 Detail untersucht. Die Ergebnisse sind in \cref{tab:befunde} als Befunde B1 bis B6
 zusammengefasst. Sie werden im weiteren Bericht mit diesen Kürzeln referenziert.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Befunde aus der Analyse des Altmodells}
   \label{tab:befunde}
@@ -346,7 +346,7 @@ Proportionalbeiwert des Stromreglers ist dadurch etwa um den Faktor 500 kleiner 
 Auslegung mit den Datenblattwerten. Motorparameter gemessen hat die \ac{MA} nicht: Der Autor
 nennt das selbst als Schwachstelle \cite{akguel2023}.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Motordaten ECI~63.60: Parameterdatei der \ac{MA} und Ableitung aus dem
     Datenblatt \cite{ebmpapst_eci6360}}
