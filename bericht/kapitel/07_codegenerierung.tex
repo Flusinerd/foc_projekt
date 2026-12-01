@@ -1,17 +1,412 @@
 \chapter{Codegenerierung und Zielkonfiguration}
 \label{ch:codegen}
 
+Bis hierher wurde die Bibliothek nur in der Simulation geprüft. Dieses Kapitel beschreibt
+den Weg vom Modell zur Firmware. Zuerst wird aus \datei{app\_speed.slx} Code erzeugt und
+geprüft, ob der erzeugte Code die Peripherie so ansteuert wie erwartet
+(\cref{sec:codegen_build}). Dabei fielen zwei Hardware-Einstellungen auf, die nicht zur
+Platine passten: die Taktquelle und der Baustein (\cref{sec:codegen_takt}). Ein
+unbeabsichtigter Download auf die Hardware führte schließlich zu einem abgesicherten Ablauf
+für Build und Flashen (\cref{sec:codegen_ablauf}).
+
+% ---------------------------------------------------------------
 \section{Codegenerierung für app\_speed}
-% slbuild, Fehler der Make-Stufe (NoDefaultCurrentDirectoryInExePath),
-% Warnungen, Speicherbelegung (07_Codegen_2026-11-03.md)
-\offen{Text}
+\label{sec:codegen_build}
 
+\subsection{Build-Einstellungen und erster Build}
+
+\datei{app\_speed.slx} übernimmt die Hardware-Einstellungen des Altmodells: Zielsystem
+\texttt{ert.tlc}, Board \enquote{TI F2838x}, Toolchain \enquote{Texas Instruments Code
+Composer Studio -- EABI (C2000)}, Solver mit festem Schritt. Übersetzt wird mit dem
+TI-Compiler, den das C2000 Blockset selbst mitbringt, nicht mit einer separat installierten
+Code-Composer-Studio-Version. Der External Mode ist aus.
+
+Der erste Build lief bis zur Make-Stufe durch: Der C-Code war vollständig erzeugt, das
+Übersetzen brach aber mit der Meldung ab, die Datei \datei{app\_speed.bat} sei nicht zu finden,
+obwohl sie im Build-Ordner lag. Ursache war die Umgebungsvariable
+\texttt{NoDefault\allowbreak CurrentDirectory\allowbreak InExePath}. Sie war in der Prozessumgebung gesetzt, aus der
+MATLAB skriptgesteuert gestartet wurde, und wurde an MATLAB vererbt. Mit ihr sucht
+\texttt{cmd.exe} Programme nicht im aktuellen Ordner. Weder beim Benutzer noch systemweit war
+sie gesetzt, in der MATLAB-Oberfläche tritt der Fehler deshalb nicht auf. Wird die Variable
+vor dem Aufruf entfernt, baut \datei{app\_speed} fehlerfrei. Am Modell und an der Toolchain
+musste nichts geändert werden.
+
+\subsection{Warnungen und Speicherbelegung}
+
+Ein vollständiger Neubau (\texttt{ForceTopModelBuild}) ergab keine Simulink-Warnung und
+vier Warnungen des TI-Compilers. Drei davon (\enquote{used before its value is set}) liegen
+in der Initialisierung der drei \ac{IPC}-Schreibblöcke, die Daten an den \ac{CM}-Kern
+senden. Die vierte ist ein fehlendes \texttt{return} in einer Quelldatei des Blocksets
+(\texttt{MW\_IPC\_Init}), die nicht geändert werden darf. Alle vier wurden zunächst als
+unkritisch bewertet. Die \ac{IPC}-Blöcke ließen später aber die Strom-\ac{ISR} hängen und
+wurden entfernt (\cref{ch:kommunikation}). Seitdem übersetzt \datei{app\_speed} ohne
+Compilerwarnung.
+
+\Cref{tab:speicher} zeigt die Speicherbelegung von CPU1 nach dem ersten Build. Der
+Programmcode belegt \SI{13,2}{\percent} des Flash-Bereichs, die Variablen
+\SI{18,9}{\percent} des Datenbereichs \texttt{RAMGS\_DATA}. Nach dem Einbau von \ac{FOCP}
+(\cref{ch:kommunikation}) stieg die Belegung von \texttt{RAMGS\_DATA} auf \num{4866} Wörter,
+also \SI{23,8}{\percent}. Die Bereiche \texttt{RAMLS\_DATA}, \texttt{RAMD0D1} und
+\texttt{RAMGS\_PROG} sind ungenutzt. Diese Werte beschreiben nur die statische Belegung
+laut Linker. Der Stack ist mit 1024 Wörtern fest reserviert, die \SI{63,4}{\percent} in
+\texttt{RAMM0M1} sind also die Reservierung, nicht der Bedarf. Wie viel Stack zur Laufzeit
+tatsächlich genutzt wird, wurde nicht gemessen.
+
+\begin{table}[H]
+  \centering
+  \caption{Speicherbelegung von CPU1 nach dem ersten Build (Stand Schritt 7, vor dem Einbau
+    von \ac{FOCP}; Einheit: 16-Bit-Wort, aus \datei{app\_speed.map})}
+  \label{tab:speicher}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lrrrX@{}}
+    \toprule
+    Bereich & Größe & belegt & Anteil & Inhalt \\
+    \midrule
+    \texttt{FLASHA\_N} & \num{262142} & \num{34598} & \SI{13,2}{\percent}
+      & Programmcode, Konstanten, Initialwerte \\
+    \texttt{RAMLS\_PROG} & \num{10240} & \num{2714} & \SI{26,5}{\percent}
+      & zeitkritischer Code, beim Start aus dem Flash kopiert \\
+    \texttt{RAMGS\_DATA} & \num{20480} & \num{3863} & \SI{18,9}{\percent}
+      & Variablen (\texttt{.data}, \texttt{.bss}) \\
+    \texttt{RAMM0M1} & \num{1616} & \num{1024} & \SI{63,4}{\percent} & Stack \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Prüfung des erzeugten Codes}
+
+Ein erfolgreicher Build sagt nichts darüber, ob die Peripherie richtig eingestellt ist. Vor
+dem ersten Flashen wurde deshalb im erzeugten C-Code nachgesehen, wie die Ansteuerung der
+Leistungsstufe und die Strommessung konfiguriert sind (\cref{tab:codepruefung}).
+
+\begin{table}[H]
+  \centering
+  \caption{Prüfpunkte im erzeugten Code von \datei{app\_speed}}
+  \label{tab:codepruefung}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Prüfpunkt & Befund im Code \\
+    \midrule
+    ePWM-Module & ePWM6/7/8 auf GPIO10--15 (A/B je Phase); ePWM6 ist Master, ePWM7/8
+      werden synchronisiert \\
+    Zähler & Auf-Ab-Zähler, $\mathrm{TBPRD} = 5000$, also
+      $\SI{200}{\mega\hertz} / (2 \cdot 5000) = \SI{20}{\kilo\hertz}$ \\
+    Aktionen A und B & A: beim Aufwärtszählen auf CMPA löschen, abwärts setzen; B ebenso
+      mit CMPB. Im Betrieb ist CMPB = CMPA, also B = A \\
+    Freemode & CMPA = 0 und CMPB = TBPRD, damit sollen High- und Low-Side aus sein \\
+    Totzeit & Totzeit-Modul für A und B umgangen (\texttt{OUT\_MODE = 0}),
+      $\mathrm{DBRED} = \mathrm{DBFED} = 0$: keine Totzeit im Mikrocontroller \\
+    ADC-Trigger & ePWM6 SOCA bei Zählerstand = TBPRD, jede Periode \\
+    Phasenströme & ADCINB0 und ADCINB2, beide auf ePWM6 SOCA; Interrupt nach der zweiten
+      Wandlung \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Zwei Punkte daraus waren für die Inbetriebnahme wichtig:
+
+\begin{itemize}
+  \item \textbf{Abtastzeitpunkt:} Bei Zählerstand = TBPRD ist Ausgang A low, die Low-Side
+    leitet und der Shunt im Low-Side-Zweig führt den Phasenstrom. Der Abtastzeitpunkt passt
+    damit zur Messkette.
+  \item \textbf{Totzeit:} Der Treiber DRV8300DI invertiert den Low-Side-Eingang. Mit B = A
+    werden High- und Low-Side deshalb komplementär angesteuert, ohne dass der
+    Mikrocontroller eine Totzeit einfügt. Die Verriegelung kommt allein aus der
+    internen Totzeit des Treibers. Wie groß diese tatsächlich ist, zeigt die Messung in
+    \cref{sec:codegen_gates}.
+\end{itemize}
+
+\subsection{Nachweis an den Gate-Signalen}
+\label{sec:codegen_gates}
+
+Ob die Ansteuerung auf der Hardware so ankommt, wie der Code es erwarten lässt, wurde an den
+Gate-Signalen der Phase A gemessen. Gemessen wurde mit der Firmware des Endstands (Profil
+\texttt{datasheet}) bei \SI{24,4}{\volt} Zwischenkreisspannung, Motor ohne Last bei
+\SI{1000}{\per\minute}. Oszilloskop Tektronix TDS2024B, Tastköpfe 10:1, Masseklemme an
+PGND. Kanal 1 zeigt das Low-Side-Gate GLA (\SI{5}{\volt\per\division}), Kanal 2 das
+High-Side-Gate GHA (\SI{10}{\volt\per\division}), beide gegen PGND.
+
+\Cref{fig:gates_pwm} zeigt zwei PWM-Perioden. Die Messfunktion des Oszilloskops ergibt
+eine PWM-Frequenz von \SI{20,01}{\kilo\hertz}, wie aus $\mathrm{TBPRD} = 5000$ erwartet. GHA
+und GLA schalten gegenläufig. In den aufgezeichneten Perioden tritt kein Puls ohne Gegenpuls
+auf. GLA erreicht im eingeschalteten Zustand etwa \SI{12,5}{\volt}, also die
+Gate-Versorgung GVDD. GHA erreicht gegen PGND etwa \SIrange{36}{37}{\volt}, also die
+Zwischenkreisspannung plus etwa \SI{12}{\volt}. Die Bootstrap-Versorgung der High-Side
+arbeitet damit.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\linewidth]{09_P5_TEK0005}
+  \caption{Gate-Signale der Phase A im Betrieb (\SI{1000}{\per\minute}, ohne Last,
+    \SI{24,4}{\volt}): GLA (Kanal 1, orange, \SI{5}{\volt\per\division}) und GHA gegen PGND
+    (Kanal 2, blau, \SI{10}{\volt\per\division}), \SI{10}{\micro\second\per\division}. Rechts die
+    Messwerte des Oszilloskops, PWM-Frequenz \SI{20,01}{\kilo\hertz}}
+  \label{fig:gates_pwm}
+\end{figure}
+
+\Cref{fig:gates_flanken} zeigt die beiden Umschaltvorgänge in höherer zeitlicher
+Auflösung (\SI{250}{\nano\second\per\division}, Zeiten abgelesen auf etwa
+$\pm\SI{25}{\nano\second}$):
+
+\begin{itemize}
+  \item \textbf{High-Side aus, Low-Side ein} (\cref{fig:gates_hl}): GHA fällt in etwa
+    \SI{200}{\nano\second}. GLA beginnt etwa \SI{200}{\nano\second} nach Beginn der
+    GHA-Flanke zu steigen und braucht etwa \SI{350}{\nano\second} bis \SI{12}{\volt}.
+  \item \textbf{Low-Side aus, High-Side ein} (\cref{fig:gates_lh}): GLA fällt in etwa
+    \SI{250}{\nano\second}. GHA beginnt bereits etwa \SI{100}{\nano\second} nach Beginn der
+    GLA-Flanke zu steigen. GLA liegt zu diesem Zeitpunkt noch bei etwa
+    \SIrange{3}{4}{\volt}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{09_P5_TEK0000}
+    \caption{High-Side aus, Low-Side ein (Trigger auf fallende Flanke GHA)}
+    \label{fig:gates_hl}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{09_P5_TEK0002}
+    \caption{Low-Side aus, High-Side ein (Trigger auf fallende Flanke GLA)}
+    \label{fig:gates_lh}
+  \end{subfigure}
+  \caption{Umschaltvorgänge an Phase A, \SI{250}{\nano\second\per\division}; GLA (Kanal 1,
+    orange, \SI{5}{\volt\per\division}), GHA gegen PGND (Kanal 2, blau,
+    \SI{10}{\volt\per\division})}
+  \label{fig:gates_flanken}
+\end{figure}
+
+PWM-Frequenz, Komplementärbetrieb und Gate-Pegel entsprechen damit dem, was die Prüfung des
+Codes erwarten lässt. Die Totzeit des Treibers ist aber unsymmetrisch. Beim Übergang von
+Low- auf High-Side beginnt der Anstieg von GHA, während GLA noch über der typischen
+Schwellspannung von Leistungs-MOSFETs von etwa \SIrange{2}{3}{\volt} liegt.
+
+Die Messung hat eine Einschränkung: GHA ist gegen PGND gemessen, nicht gegen den
+Phasenknoten SHA. Der Anstieg von GHA enthält deshalb auch den Anstieg der Phasenspannung,
+und der Beginn der eigentlichen Gate-Ansteuerung ist nur näherungsweise abzulesen. Ob beim
+Übergang von Low- auf High-Side ein Querstrom fließt, lässt sich mit dieser Messung nicht
+entscheiden. Eine Differenzmessung GHA--SHA und eine zusätzliche Totzeit im ePWM von etwa
+\SIrange{100}{200}{\nano\second} sind als nächste Schritte vorgemerkt
+(\cref{sec:codegen_ablauf}, offene Punkte).
+
+% ---------------------------------------------------------------
 \section{Takt- und Bausteinkonfiguration}
-% externer 25-MHz-Oszillator statt INTOSC2 (für CAN 1 Mbit/s), 200 MHz;
-% DeviceID F28386D statt F28388D. Messungen dazu im Hardwareteil.
-\offen{Text}
+\label{sec:codegen_takt}
 
+\subsection{Taktquelle}
+
+Das Altmodell erzeugt den CPU-Takt von \SI{200}{\mega\hertz} aus dem internen Oszillator
+INTOSC2 (\SI{10}{\mega\hertz}, PLL $\times 40$, $/2$). Der externe
+\SI{25}{\mega\hertz}-Oszillator der Platine wird nicht genutzt. Damit tragen PWM-Frequenz,
+Abtastzeiten und Bitraten die Toleranz des internen Oszillators.
+
+Wie sich diese Toleranz auf PWM-Frequenz und Abtastzeiten der Regelung auswirkt, wurde nicht
+untersucht. Für \ac{CAN} mit \SI{1}{\mega\bit\per\second} lässt sich die Grenze dagegen
+angeben: Bei der verwendeten Bitzeit mit 10 Zeitquanten und einer
+Synchronisationssprungweite von 2 verträgt der Bus nur etwa \SI{1}{\percent}
+Taktabweichung. Die Toleranz von INTOSC2 liegt laut Datenblatt im Prozentbereich. Eine
+Testfirmware ohne PWM bestätigte das: Mit INTOSC2 meldete der \ac{CAN}-Adapter nur Bit- und
+Formfehler und empfing keinen gültigen Rahmen. Mit dem externen Oszillator lief der Bus
+fehlerfrei. Daraufhin wurde \datei{app\_speed} mit \skript{foc\_clock\_ext25} umgestellt
+(\cref{tab:takt}).
+
+\begin{table}[H]
+  \centering
+  \caption{Taktkonfiguration von \datei{app\_speed}}
+  \label{tab:takt}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Altmodell (\ac{MA}) & nach Umstellung \\
+    \midrule
+    Taktquelle & INTOSC2 (intern) & externer Oszillator \\
+    Eingangstakt & \SI{10}{\mega\hertz} & \SI{25}{\mega\hertz} \\
+    PLL & $\times 40$, $/2$ & $\times 16$, $/2$ \\
+    CPU-Takt & \SI{200}{\mega\hertz} & \SI{200}{\mega\hertz} \\
+    Aufruf im Code & \texttt{MW\_InitSysPll(INT\_OSC2,40,\ldots)}
+      & \texttt{MW\_InitSysPll(XTAL\_OSC,16,\ldots)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bei der Umstellung zeigte sich eine Falle im Blockset: Werden nur die Parameter für Taktquelle
+und Eingangsfrequenz geändert, rechnet die automatische PLL-Einstellung den Multiplikator
+nicht neu. In den ersten Testmodellen ergab sich so ein Multiplikator von 20 und ein CPU-Takt
+von \SI{100}{\mega\hertz}, alle Zeiten und Bitraten waren halbiert. Außerdem erwartet das
+Blockset die Taktwerte als Zeichenketten, eine Zahl führte zu einem Multiplikator von null.
+\skript{foc\_clock\_ext25} und, für die Testmodelle, \skript{foc\_probe\_clock} setzen
+deshalb alle Werte gemeinsam.
+
+Die Taktkonfiguration wirkt nur auf die Codegenerierung. Der Äquivalenznachweis zum
+Altmodell (\cref{sec:aequivalenz}) ergab danach weiterhin keine Abweichung.
+
+Auf der Hardware wurde der Systemtakt nicht direkt gemessen, und auch das Lock-Statusbit der
+PLL wurde nicht ausgelesen. Zwei abgeleitete Größen belegen ihn aber indirekt: \ac{CAN} lief
+mit \SI{1}{\mega\bit\per\second} ohne Busfehler, was eine Taktabweichung unter etwa
+\SI{1}{\percent} voraussetzt, und die am Oszilloskop gemessene PWM-Frequenz beträgt
+\SI{20,01}{\kilo\hertz} bei \SI{20}{\kilo\hertz} Sollwert (\cref{sec:codegen_gates}).
+Beide Ergebnisse sind mit einem Systemtakt von \SI{200}{\mega\hertz} aus dem externen
+Oszillator vereinbar. Mit INTOSC2 war \ac{CAN} zuvor nicht betriebsfähig. Die Genauigkeit
+der Frequenzmessung des Oszilloskops wurde nicht gesondert bewertet.
+
+\subsection{Baustein}
+
+Das Altmodell ist für den TMS320F28388D der controlCARD eingestellt, auf der Platine sitzt
+ein TMS320F28386D. Bevor der Eintrag geändert wurde, wurde geprüft, ob sich die beiden
+Bausteine für diese Firmware überhaupt unterscheiden:
+
+\begin{itemize}
+  \item Das Blockset bietet den F28386D an. Linkerdatei, Speicherkarte, Initialisierungscode
+    und Peripherieauswahl behandeln F28388D und F28386D im selben Zweig. Beide verwenden
+    dieselbe Ladekonfiguration (\datei{f28388D.ccxml}).
+  \item Laut den Gerätebeschreibungen von Code Composer Studio fehlen dem F28386D gegenüber
+    dem F28388D nur die EtherCAT-Register. \datei{app\_speed} nutzt EtherCAT nicht.
+\end{itemize}
+
+\skript{foc\_device\_f28386d} setzt daher nur den Bausteineintrag um und bricht ab, falls
+sich dabei Takt oder Ladekonfiguration mitändern. Zum Nachweis wurden beide Varianten
+vollständig gebaut. Im erzeugten C-Code unterscheidet sich nur eine Kennzahl für den
+Baustein, die nirgends verwendet wird. Die Linkerausgabe ist identisch, die Hex-Datei
+bytegleich. Die Umstellung ändert am Flash-Inhalt also nichts. Sie dokumentiert nur den
+tatsächlich bestückten Baustein.
+
+% ---------------------------------------------------------------
 \section{Abgesicherter Build- und Flash-Ablauf}
-% Fehler: reines slbuild hat geflasht (08_S5_Fehler_Flash_2026-11-04.md)
-% foc_build_action, foc_codegen, foc_flash(model, 'FREIGABE')
-\offen{Text}
+\label{sec:codegen_ablauf}
+
+\subsection{Unbeabsichtigter Download}
+
+Im C2000 Blockset erzeugt \texttt{slbuild} je nach der im Modell gespeicherten
+\enquote{Build action} nur Code oder lädt ihn zusätzlich über \ac{JTAG} auf die Hardware und
+startet ihn. Im Altmodell und damit in \datei{app\_speed} war \enquote{Build, load and run}
+gespeichert. In Schritt 7 und bei der Taktumstellung wurde die Build action deshalb vor jedem
+Build vorübergehend auf \enquote{Build} umgestellt, ohne das Modell zu speichern.
+
+Am 4.\,11.\,2026 sollte für den ersten geregelten Motorlauf nur Code für den Stand P1b.1
+mit dem Profil \texttt{datasheet} erzeugt werden. Dabei unterblieb diese Umstellung.
+\texttt{slbuild} lud die Firmware auf die Platine und startete sie, ohne dass
+dafür eine Freigabe vorlag. Nach dem Vorfall wurden Platine und Netzteil ausgeschaltet, ein
+Motor war nicht angeschlossen.
+
+Die Ursache lag nicht in einem einzelnen Versäumnis, sondern im Ablauf. Der Schutz vor einem
+Download hing daran, dass vor jedem Build jemand daran dachte, die Einstellung umzustellen.
+Ohne diesen Handgriff führte das gespeicherte Modell zum Download.
+
+\subsection{Getrennte Werkzeuge}
+
+Seitdem ist der sichere Zustand im Modell gespeichert, und Build und Flashen sind auf zwei
+Werkzeuge verteilt (\cref{tab:buildablauf}).
+
+\begin{table}[H]
+  \centering
+  \caption{Werkzeuge für Build und Flashen}
+  \label{tab:buildablauf}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\ttfamily}lX@{}}
+    \toprule
+    \normalfont Skript & Aufgabe \\
+    \midrule
+    foc\_build\_action & setzt die Build action dauerhaft auf \enquote{Build} und speichert
+      das Modell; gibt den Zustand vorher und nachher aus, nur dieser Wert darf sich ändern \\
+    foc\_codegen & erzeugt und übersetzt Code; bricht vor \texttt{slbuild} ab, wenn die
+      gespeicherte Build action nicht \enquote{Build} ist oder der External Mode an ist \\
+    foc\_flash & lädt die Firmware nur mit dem Argument \texttt{'FREIGABE'}; verweigert ein
+      Modell mit ungespeicherten Änderungen; stellt nur für diesen
+      Vorgang auf \enquote{Build, load and run} um und schließt das Modell danach, ohne es
+      zu speichern \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Damit ist der Fehler von zwei Seiten abgesichert. Ein vergessener Schritt führt bei
+\skript{foc\_codegen} zu einem Abbruch statt zu einem Download. Ein Download geschieht nur
+über \skript{foc\_flash} und nur mit ausdrücklicher Freigabe. Weil \skript{foc\_flash} keine
+ungespeicherten Änderungen annimmt, entspricht die geladene Firmware immer einem
+gespeicherten und damit versionierbaren Modellstand. Für Testvarianten kann
+\skript{foc\_flash} eine Funktion übergeben werden, die das Modell nur für diesen einen
+Vorgang ändert, ohne es zu speichern, und ausgibt, was sie tut. So wurde zum Beispiel eine Firmware ohne blinkende Heartbeat-LED geladen,
+um ein Störgeräusch einzugrenzen.
+
+Beide Werkzeuge bereiten vor dem Build außerdem die Anbindung von \ac{FOCP} vor
+(\cref{ch:kommunikation}).
+
+\subsection{Offene Punkte}
+\label{sec:codegen_offen}
+
+Die folgenden Punkte betreffen das ganze Kapitel. Sie sind entweder nicht gemessen oder nur
+indirekt belegt. Keiner von ihnen ist bisher als Ursache eines beobachteten Fehlers
+nachgewiesen. Sie sollten aber geklärt werden, bevor der Antrieb mit Last oder höherer Spannung
+betrieben wird.
+
+Die Punkte zur Ansteuerung der Leistungsstufe und zum Takt sind Hardwarethemen. Ihre
+Untersuchung erfordert Messungen an der Leistungsstufe und eine Prüfung der Beschaltung
+gegen Schaltplan und Datenblätter. Beides gehört zum Hardwareteil des Projekts und wurde im
+Softwareteil deshalb nicht untersucht. Hier ist nur festgehalten, was die Firmware dazu
+einstellt und was sich daraus für die Software ergibt. \offen{Mit dem Hardwareteil abgleichen:
+werden die Punkte dort behandelt?}
+
+\paragraph{Ansteuerung der Leistungsstufe \hwteil{Leistungsstufe}}
+
+\begin{itemize}
+  \item \textbf{Totzeit:} Eine Totzeit im ePWM zusätzlich zur Treibertotzeit ist nicht
+    eingestellt. Die gemessene Totzeit des Treibers ist unsymmetrisch
+    (\cref{sec:codegen_gates}). Ob sie ausreicht, hängt von den Schaltzeiten der
+    Leistungs-MOSFETs ab und ist im Hardwareteil zu bewerten. Dafür ist eine
+    Differenzmessung GHA--SHA nötig. Die Firmware kann eine zusätzliche Totzeit im ePWM,
+    etwa \SIrange{100}{200}{\nano\second}, als Parameter des ePWM-Blocks vorsehen, sobald
+    ein Wert festgelegt ist.
+  \item \textbf{Gate-Pegel im Freemode:} Im Freemode setzt der Code $\mathrm{CMPA} = 0$ und
+    $\mathrm{CMPB} = \mathrm{TBPRD}$ (\cref{tab:codepruefung}). Gewollt ist, dass A
+    dauerhaft low und B dauerhaft high ist und damit beide Schalter einer Phase aus sind.
+    Die Vergleichswerte liegen aber genau auf den Umkehrpunkten des Auf-Ab-Zählers. Welche
+    Pegel der Aktionsqualifizierer dort ausgibt, regeln Sonderfälle im technischen
+    Handbuch des Bausteins. Aus dem Code allein ließ sich das nicht abschließend ableiten,
+    und eine Messung der Gate-Signale im Freemode ist nicht dokumentiert. Nicht betroffen
+    ist die Überstromabschaltung: Sie setzt die Ausgänge über die Trip-Zone direkt auf
+    A low und B high (\cref{ch:schutz}). Die Messung von GHA und GLA im Freemode bei
+    kleiner Zwischenkreisspannung ist eine Messung an der Leistungsstufe und gehört damit
+    zum Hardwareteil.
+\end{itemize}
+
+\paragraph{Takt \hwteil{Takterzeugung}}
+
+\begin{itemize}
+  \item \textbf{Systemtakt:} Der Systemtakt von \SI{200}{\mega\hertz} ist nur über
+    abgeleitete Größen belegt (\ac{CAN} ohne Busfehler, PWM-Frequenz,
+    \cref{sec:codegen_takt}). Ein direkter Nachweis wäre eine Messung des Takts an der
+    Platine. Von der Software aus ließe sich zusätzlich das Lock-Statusbit der PLL über
+    \ac{JTAG} auslesen, ohne die Anwendung anzuhalten.
+  \item \textbf{Takteingang:} Das Blockset betreibt den externen Takteingang im Quarzmodus.
+    Auf der Platine sitzt aber ein Oszillator, der ein fertiges Taktsignal liefert. Auf
+    dieser Platine funktioniert die Kombination. Ob sie zur Beschaltung passt, ist eine
+    Frage des Schaltungsentwurfs und im Hardwareteil gegen Schaltplan und Datenblatt zu
+    prüfen. Das ist vor allem für eine neue Platinenrevision zu klären.
+\end{itemize}
+
+\paragraph{Build-Ablauf und Laufzeit}
+
+\begin{itemize}
+  \item \textbf{Stack:} Der Stack ist mit 1024 Wörtern reserviert
+    (\cref{tab:speicher}). Wie viel davon zur Laufzeit genutzt wird, ist nicht gemessen.
+    Ein übliches Verfahren ist, den Stack beim Start mit einem bekannten Muster zu füllen und
+    nach einem Lauf über \ac{JTAG} auszulesen, bis zu welcher Adresse das Muster
+    überschrieben wurde.
+  \item \textbf{Fehlalarm in \skript{foc\_codegen}:} Nach dem Build prüft
+    \skript{foc\_codegen}, ob das Modell ungespeicherte Änderungen hat. In mehreren Läufen
+    meldete diese Prüfung beim ersten Aufruf eine Änderung, obwohl die Modelldateien
+    unverändert waren. Der zweite Aufruf lief jeweils ohne Meldung durch. Die Ursache ist
+    nicht geklärt. Die Prüfung schlägt damit zu oft an, nicht zu selten. Sie lässt also
+    keine Änderung unbemerkt durch, kostet aber einen zweiten Build.
+  \item \textbf{Toolchain:} Übersetzt wird mit dem Compiler, den das C2000 Blockset
+    mitbringt. Die Umgebungsvariable für das C2000Ware-Verzeichnis ist nicht gesetzt. Der
+    Build braucht sie bisher nicht. Für einen reproduzierbaren Build auf einem anderen
+    Rechner sollten Compiler- und Blockset-Version trotzdem festgehalten werden.
+\end{itemize}
+
+Bis auf diese Punkte ist der Weg vom Modell zur Firmware geschlossen. Der Code wird ohne
+Warnung erzeugt und übersetzt, Takt und Baustein entsprechen der Platine, und die
+Ansteuerung der Leistungsstufe ist im Code geprüft und an den Gate-Signalen gemessen.
+Firmware gelangt nur über einen eigenen Befehl mit ausdrücklicher Freigabe auf die Hardware.

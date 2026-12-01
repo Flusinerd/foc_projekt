@@ -280,7 +280,7 @@ deckungsgleich.
 
 \subsection{Ursache: Polarität der Strommessung}
 
-Ob die Invertierung der Strommessung der richtige Ort der Korrektur ist, lässt sich durch eine Überprüfung an der Hardware feststellen. Deshalb wurden die technischen Unterlagen des \ac{EVM} ausgewertet.
+Ob die Invertierung der Strommessung der richtige Ort der Korrektur des Modells ist, lässt sich durch eine Überprüfung an der Hardware feststellen. Deshalb wurden die technischen Unterlagen des \ac{EVM} ausgewertet.
 Das Benutzerhandbuch \cite{ti_slvubv6} nennt Shunt (\SI{3}{\milli\ohm}), Verstärkung
 (\SI{10}{\volt\per\volt}) und Offset (\SI{1,65}{\volt}), aber nicht die Polarität. Aus der
 Netzliste des Schaltplans \cite{ti_slvc817} folgt: Der Strommessverstärker ist ein
@@ -403,11 +403,6 @@ Damit erfüllt der Stand P1b.1 die Erwartungen sowohl in den Kennzahlen als auch
 Zeitverläufen. Er wurde mit dem Tag \texttt{P1b.1} versehen und bildet die Grundlage für die
 folgenden Kapitel.
 
-Für die Inbetriebnahme auf der Hardware bleiben zwei Punkte zu beachten. Erstens ist das
-Vorzeichen der Strommessung aus dem Schaltplan abgeleitet und sollte vor dem ersten geregelten
-Lauf gemessen werden: Ein kleiner Gleichstrom in Phase A muss einen negativen Wert von
-$i_{a,\mathrm{PU}}$ ergeben. Zweitens erlaubt die Untergrenze des Drehzahlreglers von $-0{,}5$
-ein Bremsen, dessen Energie ein Labornetzteil nicht aufnehmen kann. Beide Punkte werden in
+Für die Inbetriebnahme auf der Hardware bleibt ein Punkt zu beachten.  Die Untergreznze des Drehzahlreglers von $-0{,}5$ erlaubt
+ein Bremsen, dessen Energie ein Labornetzteil nicht aufnehmen kann. Der Punkt wird vertiefend in
 \cref{ch:codegen} und \cref{ch:schutz} behandelt.
-
-\offen{Ergebnis der Vorzeichenmessung auf der Hardware ergänzen bzw.\ auf Hardwareteil verweisen}
