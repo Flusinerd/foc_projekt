@@ -14,11 +14,11 @@ fasst die Ergebnisse über alle Stände zusammen.
 \section{Anforderungen und Tests der Masterarbeit}
 \label{sec:mil_ma}
 
-Die \ac{MA} sichert vier ihrer neun Anforderungen mit Simulink Test ab
+Die \ac{MA} sichert sechs ihrer neun Anforderungen mit vier Testfällen in Simulink Test ab
 (\cref{tab:mil_ma}). Jeder Test besteht aus einem Test-Harness, der an einem Block des Modells
 hängt, und einem Testfall in der Testdatei \datei{Testfile\_F2838.mldatx}. Alle vier Harnesses
 sind gleich aufgebaut. Der Block \block{Test Sequence} erzeugt die Eingangssignale des
-geprüften Blocks schrittweise. Ein anderer Block \block{Test Assessment} bewertet dessen Ausgänge mit
+geprüften Blocks schrittweise. Der Block \block{Test Assessment} bewertet dessen Ausgänge mit
 \texttt{verify}-Anweisungen, die jeweils an eine Bedingung (\emph{When}) geknüpft sind.
 \Cref{tab:mil_inhalt} fasst zusammen, was die Tests prüfen.
 
@@ -70,11 +70,11 @@ Beim Aufbau der Bibliothek werden die Harnesses aus der Modellkopie entfernt
 Bibliothek. Das übernehmen zwei Skripte:
 
 \begin{itemize}
-  \item \skript{foc\_build\_harnesses} öffnet das Altmodell lesend und liest
-    die vier Harnesses aus. Auf dem jeweils gleichen Block in \datei{focLib.slx} legt es mit
-    \texttt{sltest.harness.create} einen neuen Harness gleichen Namens an. Schritte,
+  \item \skript{foc\_build\_harnesses} lädt das Altmodell, ohne es zu speichern,
+    und liest die vier Harnesses aus. Mit \texttt{sltest.harness.create} legt es auf
+    demselben Block in \datei{focLib.slx} einen neuen Harness gleichen Namens an. Schritte,
     Übergänge, Aktionen und Symbole von \block{Test Sequence} und \block{Test Assessment}
-    überträgt es über die Programmierschnittstelle \texttt{sltest.testsequence}. Das Skript
+    überträgt es über die \ac{API} \texttt{sltest.testsequence}. Das Skript
     bricht ab, wenn ein Harness bereits existiert.
   \item \skript{foc\_build\_mil\_tests} legt die Testdatei \datei{tests/focLib\_MIL.mldatx}
     mit einem Testfall je Harness an. Die Namen der Testfälle entsprechen denen der \ac{MA}.
@@ -101,7 +101,7 @@ Harness (\cref{tab:mil_uebertragung}). Alle wurden im Skript behoben.
     Punkt & Befund & Korrektur in \skript{foc\_build\_harnesses} \\
     \midrule
     Blockstruktur
-      & Matlab R2023a legt mit Quelle \block{Test Sequence} und Senke \block{Test
+      & MATLAB R2023a legt mit Quelle \block{Test Sequence} und Senke \block{Test
         Assessment} einen kombinierten Block an. Die Harnesses der \ac{MA} haben zwei
         getrennte Blöcke.
       & kombinierten Block durch die beiden Originalblöcke ersetzen, Verbindung über die
@@ -186,9 +186,9 @@ Prüfung. Zur Wahl standen drei Möglichkeiten:
     seinen Wert als Regressionstest.
 \end{enumerate}
 
-Gewählt wurde die zweite Möglichkeit. Sie ist die einzige, die die Absicht der Anforderung
-erhält, dass der Regler auf Dauer in die richtige Richtung stellt, und trotzdem einen in
-jedem korrigierten Stand bestehenden Test liefert. Das Skript
+Gewählt wurde die zweite Möglichkeit. Nur sie hält an der Absicht der Anforderung fest, dass
+der Regler auf Dauer in die richtige Richtung stellt, und der Test besteht trotzdem in jedem
+korrigierten Stand. Das Skript
 \skript{foc\_adjust\_\allowbreak speed\_\allowbreak assessment} ergänzt beide
 Vorzeichenbedingungen um eine Mindestdauer, hier für die negative Richtung:
 \begin{lstlisting}[numbers=none]
@@ -198,7 +198,7 @@ N_ref <= N_fb && FreemodeEnabled == false &&
 Die Mindestdauer ist aus der Auslegung abgeleitet, nicht an das Testergebnis angepasst:
 \SI{0,5}{\second} entsprechen etwa $4\,T_n$ des Drehzahlreglers
 ($T_n = \SI{127}{\milli\second}$, \cref{tab:auslegung}) und der Einschwingzeit aus
-\cref{sec:p1b1}. Sie liegt mit Abstand über den etwa \SI{0,3}{\second}, die
+\cref{sec:p1b1}. Sie liegt etwa \SI{0,2}{\second} über den rund \SI{0,3}{\second}, die
 $i_{q,\mathrm{ref}}$ im Test nach dem Sprung im alten Vorzeichen bleibt. Der Preis ist, dass
 ein falsches Vorzeichen, das kürzer als \SI{0,5}{\second} ansteht, nicht erkannt wird. Damit
 die Prüfung nicht ins Leere läuft, wurde kontrolliert, dass jede \texttt{verify}-Anweisung im
@@ -221,9 +221,9 @@ hat die Baseline eine andere Aufgabe als die \texttt{verify}-Prüfungen:
     Nachweis der Anforderung.
 \end{itemize}
 
-Daraus folgt die Regel für die Pflege: Eine Baseline wird nur nach einer bewussten,
+Daraus folgt die Regel für die Pflege: Eine Baseline wird nur nach einer gewollten und
 dokumentierten Verhaltensänderung neu aufgenommen. Dafür gibt es das Skript
-\skript{foc\_recapture\_baseline}. Es entfernt die alten Kriterien eines einzelnen
+\skript{foc\_recapture\_\allowbreak baseline}. Es entfernt die alten Kriterien eines einzelnen
 Testfalls und nimmt sie im aktuellen Stand neu auf. Vorher wird die Abweichung mit
 \skript{foc\_plot\_baseline\_diff} sichtbar gemacht und bewertet.
 
@@ -245,7 +245,7 @@ Zwei Änderungen beheben das:
     sichtbar, wenn die Abweichung gegen null läuft. Das ist normales Verhalten eines
     \ac{PI}-Reglers an der Grenze. \skript{foc\_speed\_assessment\_tol} lässt in
     \texttt{DesiredTorqueNegative} deshalb $i_{q,\mathrm{ref}} \le \num{0,03}$ statt
-    $\le 0$ zu. Eine Toleranz von \num{0,01} reichte nicht. Die Untergrenze $-0{,}5$
+    $\le 0$ zu. Eine Toleranz von \num{0,01} reichte nicht, weil der Rest bis \num{0,024} erreicht. Die Untergrenze $-0{,}5$
     wird weiter geprüft.
 \end{itemize}
 
@@ -319,9 +319,9 @@ Bibliothek und in jedem neuen Stand. Sie haben sich dabei als nützlich erwiesen
 zu SW\_ANF\_05 und den Rest des Integralanteils im Freemode bei A2 haben die Tests gefunden. Ihre Aussagekraft hat aber Grenzen:
 
 \begin{itemize}
-  \item \textbf{Umfang:} Geprüft werden vier Blöcke der Drehzahlregelung. Die
-    feldorientierte Regelung (SW\_ANF\_06) und die Hall-Auswertung (SW\_ANF\_09) bleiben wie
-    in der \ac{MA} ohne \ac{MIL}-Test. Für sie gibt es die Simulation des Gesamtmodells
+  \item \textbf{Umfang:} Geprüft werden vier Blöcke der Drehzahlregelung. SW\_ANF\_06 (FOC)
+    und SW\_ANF\_09 (Hall) haben weiterhin keinen \ac{MIL}-Test, SW\_ANF\_02 ist nicht
+    implementiert. Für sie gibt es die Simulation des Gesamtmodells
     (\cref{ch:regler}) und die Messungen auf der Hardware.
   \item \textbf{Neue Schutzfunktionen:} Überspannungs- und Überstromabschaltung liegen
     außerhalb der geprüften Blöcke. Die Harnesses bleiben davon unberührt. Die
@@ -332,9 +332,9 @@ zu SW\_ANF\_05 und den Rest des Integralanteils im Freemode bei A2 haben die Tes
   \item \textbf{Baselines:} Die Baselines stammen aus dem eigenen Modell. Sie zeigen
     Änderungen an, belegen aber nicht, dass das Verhalten richtig ist. Dafür bleiben die
     \texttt{verify}-Prüfungen und die Bewertung der Zeitverläufe.
-  \item \textbf{SafeState:} Den SafeState-Taster ist im Versuchsaufbau nicht funktionsfähig. Der
-    Eingang bleibt in Firmware und Test unverändert. Der Test SW\_ANF\_03 prüft also eine
+  \item \textbf{SafeState:} Einen SafeState-Taster gibt es im Versuchsaufbau nicht mehr. Der
+    Eingang (GPIO30) bleibt in Firmware und Test unverändert. Der Test SW\_ANF\_03 prüft also eine
     Logik, die im Aufbau nicht ausgelöst werden kann.
-  \item \textbf{Abdeckung:} Eine Abdeckungsmessung mit Simulink Coverage wurde für die
-    Tests nicht ausgewertet.
+  \item \textbf{Coverage:} Die \ac{MA} gibt für die geprüften Blöcke 92 bis \SI{100}{\percent}
+    Decision Coverage an. Für die übertragenen Tests wurde die Coverage nicht neu gemessen.
 \end{itemize}

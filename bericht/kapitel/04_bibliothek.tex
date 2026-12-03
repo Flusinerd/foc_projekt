@@ -5,9 +5,9 @@ Das Altmodell \datei{impmodel.slx} ist ein einzelnes Modell, in dem alle
 Komponenten fest eingebaut sind. Eine zweite Anwendung, etwa eine Lageregelung, müsste
 das Modell kopieren und die Komponenten doppelt pflegen. Ziel dieses Schritts ist es, die
 Komponenten in eine Simulink-Bibliothek zu überführen und das Anwendungsmodell daraus
-zusammenzusetzen. Dabei muss das Verhalten identisch bleiben. Der Schritt gliedert sich in
-die Ablösung der Parameterdatei (P0), den Aufbau von Bibliothek und Anwendungsmodell (P1a)
-und den Nachweis, dass nach der Umstellung das Verhalten der Modelle identisch ist.
+zusammenzusetzen, ohne dass sich das Verhalten ändert. Der Schritt gliedert sich in die
+Ablösung der Parameterdatei (P0), den Aufbau von Bibliothek und Anwendungsmodell (P1a) und
+den Nachweis, dass sich das Verhalten dabei nicht ändert.
 
 % ---------------------------------------------------------------
 \section{Parameter aus Skripten (P0)}
@@ -52,7 +52,8 @@ Das Werkzeugskript \skript{foc\_build\_library} erzeugt aus dem Altmodell zwei D
 
 \begin{itemize}
   \item \datei{focLib.slx}: eine Bibliothek mit den acht Hauptkomponenten des Altmodells
-    (\cref{tab:focLib}), unverändert kopiert,
+    (\cref{tab:focLib}; \block{Hall Sensor A}, \block{B} und \block{C} sind drei Blöcke),
+    unverändert kopiert,
   \item \datei{app\_speed.slx}: eine Kopie des Altmodells, in der diese acht Komponenten
     durch Verweise auf \texttt{focLib} ersetzt sind.
 \end{itemize}
@@ -135,19 +136,20 @@ Modells organisieren: die Interrupt-Zuordnung (\block{Code Generation}), die Ini
 \end{enumerate}
 
 Die vier Test-Harnesses der \ac{MA} hängen an Blöcken innerhalb der ersetzten Komponenten.
-Sie werden in der Kopie vor dem Ersetzen entfernt. Im Altmodell entgegen bleiben sie erhalten. Ihre
-Übertragung auf die Bibliothek beschreibt \cref{ch:verifikation}.
+Sie werden in der Kopie vor dem Ersetzen entfernt. Im Altmodell bleiben sie erhalten. Ihre
+Übertragung auf die Bibliothek beschreibt \cref{sec:mil_uebertragung}.
 
-\subsection{Erfahrung bei der Erzeugung}
+\subsection{Fehler im ersten P1a-Stand}
 
 Der erste als P1a committete Stand enthielt bereits die Korrektur der Stromregler aus P1b.
 Das fiel bei der Prüfung vor P1b auf, als die Parameter der PID-Blöcke ausgelesen wurden:
 Statt der Originalwerte standen dort die korrigierten. Da die Bibliothek vollständig aus dem
 Altmodell erzeugt wird, ließ sich der Stand durch erneutes Ausführen von
-\skript{foc\_build\_library} korrekt wiederherstellen. Dabei zeigte sich eine weitere
-Fehlerquelle: Eine parallel geöffnete MATLAB-Sitzung hielt \datei{app\_speed.slx} geöffnet
-und hätte beim Schließen ihre ältere Fassung der Bibliothek zurückgeschrieben. Erst nachdem
-alle Modelle in dieser Sitzung ohne Speichern geschlossen waren, wurde der Stand neu erzeugt,
+\skript{foc\_build\_library} korrekt wiederherstellen. Dabei brach das Skript beim
+Kopieren ab, weil eine parallel geöffnete MATLAB-Sitzung \datei{app\_speed.slx} gesperrt
+hielt. Hätte diese Sitzung beim Schließen gespeichert, wäre ihre ältere Fassung der
+Bibliothek zurückgeschrieben worden. Erst nachdem dort alle Modelle ohne Speichern
+geschlossen waren, wurde der Stand neu erzeugt,
 geprüft und mit dem Tag \texttt{P1a} versehen. Seitdem wird vor jedem Schritt, der auf einem
 bestimmten Stand aufbaut, der Zustand der Reglerblöcke ausgelesen und protokolliert.
 
@@ -196,11 +198,12 @@ einen Simulationsvergleich (\cref{fig:aequivalenz}):
   \label{fig:aequivalenz}
 \end{figure}
 
-Gefordert ist eine Abweichung von exakt null, nicht eine Abweichung unterhalb einer
-Toleranz. Diese Forderung ist erfüllbar, weil beide Modelle dieselben Blöcke mit denselben
-Parametern, Datentypen und Abtastzeiten enthalten und Simulink deterministisch rechnet.
-Jede Abweichung, auch in der letzten Gleitkommastelle, weist deshalb auf eine tatsächliche
-Änderung hin.
+Gefordert ist eine Abweichung von exakt null, keine Toleranz. Diese Forderung setzt voraus, dass beide Modelle dieselben Blöcke mit denselben
+Parametern, Datentypen und Abtastzeiten enthalten und dass die Simulation bei gleichen
+Eingaben dieselben Werte liefert. Dass beides zutrifft, zeigt das Ergebnis selbst: Bei einer
+nicht reproduzierbaren Rechnung wäre eine exakte Übereinstimmung über zehntausende
+Abtastwerte je Signal (\cref{tab:aequivalenz}) nicht zu erwarten. Jede Abweichung, auch in
+der letzten Gleitkommastelle, weist deshalb auf eine tatsächliche Änderung hin.
 
 \subsection{Ergebnis}
 
@@ -211,7 +214,7 @@ Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells.
 \begin{table}[H]
   \centering
   \caption{Äquivalenznachweis für den Stand P1a (Profil \texttt{legacy\_f2838},
-    \SI{0,5}{\second} Simulation)}
+    \SI{0,5}{\second} Simulation; Anzahl der Werte aus \datei{04\_equivalence.log})}
   \label{tab:aequivalenz}
   \small
   \begin{tabular}{@{}llrr@{}}
@@ -224,7 +227,7 @@ Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells.
                   & 2 (Freemode) & 1001 & 0 \\
     Torque Controller & 1 (Drehzahl) & 10001 & 0 \\
                       & 2 (Tastgrade) & 30003 & 0 \\
-    Plant Model & 1 (Phasenströme) & 40002 & 0 \\
+    Inverter and Motor -- Plant Model & 1 (Phasenströme) & 40002 & 0 \\
                 & 2 (mech. Lage) & 20001 & 0 \\
     \bottomrule
   \end{tabular}
@@ -242,10 +245,9 @@ Eine Ausnahme bilden die korrigierten Regler aus \cref{ch:regler}. Ihre Struktur
 (Integralanteil, Begrenzung), sodass sie sich nicht über einen Parameter auf das alte
 Verhalten zurückschalten lassen. Für diesen Fall überträgt \skript{foc\_equivalence\_p1a}
 die Parameter der drei PID-Blöcke aus dem Altmodell nur im Arbeitsspeicher in die
-Bibliothek, führt den Vergleich aus und schließt die Bibliothek ohne Speichern. Damit wird
-nachgewiesen, dass sich die übrigen Änderungen neutral verhalten, ohne die Korrektur
-rückgängig zu machen. Die Protokolle dieser Wiederholungen liegen jeweils beim Bericht des
+Bibliothek, führt den Vergleich aus und schließt die Bibliothek ohne Speichern. So zeigt der
+Vergleich, dass die übrigen Änderungen das Verhalten nicht verändern, ohne dass die Korrektur
+zurückgenommen werden muss. Die Protokolle dieser Wiederholungen liegen jeweils beim Bericht des
 betreffenden Schritts.
 
-\offen{Quelle für Simulink ist deterministisch}
 

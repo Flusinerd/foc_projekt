@@ -2,49 +2,46 @@
 \label{ch:einleitung}
 
 \section{Motivation und Aufgabenstellung}
-Grundlage der Projektarbeit ist ein Frequenzumrichter, welcher 2023 von zwei Masterstudent der Hochschule Bochum modellbasiert entwickelt wurde. Initiale Aufgabe war es einen Anwendungsfall für den Frequenzumrichter zu realisieren.
-Nach erster Bestandsaufnahme und Sichtung der Masterarbeiten stand jedoch schnell fest, dass zunächst die Firmware und Hardware überarbeitet werden muss.
-Perspektivisch soll der Frequenzumrichter Firmen als Plattform für ihre eigene Entwicklung bereitgestellt werden können.
+Grundlage der Projektarbeit ist ein Frequenzumrichter, dessen Hardware und modellbasiert entwickelte Firmware 2023 in zwei Masterarbeiten an der Hochschule Bochum entstanden sind. Ursprüngliche Aufgabe war es, einen Anwendungsfall für den Frequenzumrichter zu realisieren.
+Nach erster Bestandsaufnahme und Sichtung der Masterarbeiten stand jedoch fest, dass zunächst Firmware und Hardware überarbeitet werden müssen.
+Perspektivisch soll der Frequenzumrichter Firmen als Plattform für eigene Entwicklungen bereitgestellt werden können.
 
-Aus dieser neu formulierten Aufgabenstellung heraus wurde das Ziel neu definiert: Ausbau des bestehenden Projekts hin zu einem FOC-Framework bestehend aus:
+Daraus ergab sich das Ziel, das bestehende Projekt zu einem Framework für die feldorientierte Regelung (\acs{FOC})\acused{FOC} auszubauen. Das Framework soll umfassen:
 
 \begin{itemize}
-	\item Wiederverwendbare C und MatLab Simulink Bibliothek für Anwendungsfälle
-	\item Parametrisierung von Motoren über austauschbare Motorprofile 
-	\item Ausbau der modellbasierten Tests
-	\item Erstellung einer \ac{GUI}-Anwendung für die Inbetriebnahme und Bedienung des Frequenzumrichters über \ac{CAN}
+	\item eine wiederverwendbare Bibliothek in C und MATLAB/Simulink für Anwendungsfälle,
+	\item die Parametrierung von Motoren über austauschbare Motorprofile,
+	\item den Ausbau der modellbasierten Tests und
+	\item eine PC-Software mit grafischer Oberfläche für Inbetriebnahme und Bedienung des Frequenzumrichters über \ac{CAN}.
 \end{itemize}
-\offen{Überarbeiten}
 
 \section{Abgrenzung und Aufteilung im Team}
 Dieser Projektbericht umfasst die Softwareseite der Projektarbeit.
-Konkret werden die Themen Modelle, Skripte, Konfugirationen, generierter Code sowie Firmware-Anbindung über das entwickelte \ac{FOCP} und die Software "FOC Studio".
+Behandelt werden Modelle, Skripte, Konfigurationen, der generierte Code, die Anbindung der Firmware über das eigens entwickelte Protokoll \acs{FOCP}\acused{FOCP} und die PC-Software FOC Studio.
 
-Nicht behandelt wird die Hardware, also Platine, Messungen, Hardware-Review und Befunde und Inbetriebnahme-Messungen.
+Nicht behandelt werden Platine und Leistungsstufe selbst, also das Hardware-Review mit seinen Befunden und die Messungen zur Charakterisierung der Hardware. Diese Themen beschreibt der Hardwareteil des Laborpartners. Wo sie die Software betreffen, verweist dieser Bericht mit dem Hinweis \enquote{siehe Hardwareteil} darauf.
 % - Dieser Teil: Modelle, Skripte, Konfiguration, generierter Code,
 %   Firmware-Anbindung FOCP, PC-Software FOC Studio
 % - Hardwareteil (Laborpartner): Platine, Messungen, Hardware-Review
 %   (HW-Befunde), Inbetriebnahme-Messungen. Hier nur Verweise darauf.
-\offen{Querverweise, Überarbeiten}
 
 \section{Aufbau des Berichts}
-\offen{Kurzer Überblick über die Kapitel}
-Im Kapitel \ref{ch:ausgangslage} wird zunächst die Ausgangslage, also der vorgefundene Stand der Masterarbeiten von 2023 beschrieben und die Befunde aus der Modellanalyse erläutert.
+\Cref{ch:ausgangslage} beschreibt die Ausgangslage, also den vorgefundenen Stand der Masterarbeiten von 2023, und die Befunde aus der Analyse des Modells.
 
-\ref{ch:vorgehen} stellt die modellbasierte Entwicklung und die verwendeten Werkzeuge vor. Es wird außerdem auf die Konfiguration über Profile und die Versionsverwaltung eingegangen.
+\Cref{ch:vorgehen} stellt die modellbasierte Entwicklung und die verwendeten Werkzeuge vor. Außerdem geht es um die Konfiguration über Profile und die Versionsverwaltung.
 
-Die Überführung des Simulink Modells aus den Masterarbeiten in eine wiederverwendbare Komponentenbibliothek wird in \ref{ch:bibliothek} dargestellt.
+Die Überführung des Simulink-Modells aus den Masterarbeiten in eine wiederverwendbare Komponentenbibliothek wird in \cref{ch:bibliothek} dargestellt.
 
-Der vorgefundene Regler wies einige Fehler auf. Die Korrektur dieser Befunde behandelt \ref{ch:regler}.
+Die vorgefundenen Regler wiesen mehrere Fehler auf. Ihre Korrektur und das Regelverhalten auf der Hardware behandelt \cref{ch:regler}.
 
-Wie diese Korrekturen durch Model-in-the-Loop-Tests verifiziert wurden ist in \ref{ch:verifikation} beschrieben.
+Wie die \ac{MIL}-Tests der Masterarbeit auf die Bibliothek übertragen wurden und was sie nach den Korrekturen prüfen, beschreibt \cref{ch:verifikation}.
 
-Wie der generierte Quellcode auf die Hardware übertragen wurde und welche Besonderheiten dabei beachtet werden müssen ist in \ref{ch:codegen} festgehalten.
+Wie der Quellcode erzeugt und auf die Hardware übertragen wird und welche Besonderheiten dabei zu beachten sind, hält \cref{ch:codegen} fest.
 
-Die Kommunikation mit dem Frequenzumrichter wurde zunächst nur über \ac{CAN} realisiert. Das darunter liegende Protokoll \ac{FOCP} und die aufgetretenen Probleme werden in \ref{ch:kommunikation} diskutiert.
+Die Kommunikation mit dem Frequenzumrichter läuft über \ac{CAN}. Das Protokoll \ac{FOCP}, die Telemetrie und die Fehlersuche an der Firmware behandelt \cref{ch:kommunikation}.
 
-Um den Antrieb gegen Störsignale und kritische Betriebszustände abzusichern, wurden zusätzliche Schutz- und Robustheitsfunktionen ergänzt, darunter eine Begrenzung des Bremsstroms, eine Sollwert-Totzone und eine Überspannungsabschaltung. Diese werden in \ref{ch:schutz} zusammengefasst.
+Für den Betrieb auf der Hardware kamen Schutzfunktionen hinzu: Grenzen und Reset der Regler, Überstrom- und Überspannungsabschaltung, eine Plausibilitätsprüfung mit dem dritten Phasenstrom und eine Eingangsqualifikation der Hall-Signale. Sie beschreibt \cref{ch:schutz}.
 
-Für die Bedienung des Antriebs am PC wurde die Software FOC Studio entwickelt. \ref{ch:focstudio} dokumentiert ihre Anforderungen, Architektur und Funktionen sowie Test und Auslieferung.
+Für die Bedienung des Antriebs am PC wurde die Software FOC Studio entwickelt. \Cref{ch:focstudio} dokumentiert ihre Anforderungen, Architektur und Funktionen sowie Test und Auslieferung.
 
-Abschließend zieht \ref{ch:fazit} ein Fazit und benennt die offenen Punkte, die in weiterführenden Arbeiten adressiert werden sollten.
+Abschließend fasst \cref{ch:fazit} die Ergebnisse zusammen und benennt die offenen Punkte, die in weiterführenden Arbeiten adressiert werden sollten.

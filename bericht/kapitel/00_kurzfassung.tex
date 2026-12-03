@@ -1,10 +1,32 @@
 \chapter*{Kurzfassung}
 \addcontentsline{toc}{chapter}{Kurzfassung}
 
-\offen{Zum Schluss schreiben, ca.\ eine halbe Seite: Ausgangslage (Simulink-Modell der
-Masterarbeit), Ziel (FOC-Framework, modellbasiert), wichtigste Ergebnisse
-(Bibliothek mit Äquivalenznachweis, korrigierte Regler, MIL-Tests,
-Codegenerierung, CAN/FOCP mit FOC Studio, Schutzfunktionen), Stand und Ausblick.}
+Für den Frequenzumrichter CarpeDiem liegt aus einer Masterarbeit eine modellbasiert
+entwickelte Firmware vor: ein Simulink-Modell mit feldorientierter Regelung eines
+Synchronmotors mit Hall-Sensoren auf einem C2000-Mikrocontroller. Ziel dieser Projektarbeit
+war es, daraus ein wiederverwendbares Framework zu machen und den Antrieb mit einer
+PC-Software in Betrieb zu nehmen.
 
-Dieser Bericht behandelt ausschließlich die Software. Die Hardwarebefunde und
-Messungen am Aufbau beschreibt der Hardwareteil des Projektberichts.
+Änderungen an den Modellen werden per Skript ausgeführt und mit Vorher-/Nachher-Werten
+protokolliert, die Parameter stehen in
+Konfigurationsdateien mit einem Profil für die Werte der Masterarbeit und einem für die
+Werte aus dem Datenblatt. Die Komponenten des Modells wurden in eine Simulink-Bibliothek
+überführt; ein Simulationsvergleich zeigt keine Abweichung zum Modell der Masterarbeit. Strom- und
+Drehzahlregler wurden neu ausgelegt, und ein Vorzeichenfehler in der Messkette des
+Streckenmodells wurde behoben. Die vier Model-in-the-Loop-Tests der Masterarbeit wurden auf
+die Bibliothek übertragen und bestehen; für einen Test musste dazu die Prüfung an das
+geänderte Reglerverhalten angepasst werden. Der erzeugte Code übersetzt ohne Warnungen und läuft auf der
+Hardware.
+
+Für die Bedienung wurde ein Protokoll über CAN eingeführt, dessen C-Bibliothek unverändert
+in Firmware und PC-Software läuft. Die PC-Software FOC Studio bietet Bedienung,
+Parametrierung, ein Scope mit \SI{20}{\kilo\hertz} Basistakt und eine Ereignisliste.
+Ergänzt wurden Schutzfunktionen gegen Überstrom, Überspannung und unplausible
+Strommessung sowie eine Eingangsqualifikation der Hall-Signale. Auf der Hardware hält der Antrieb ohne Last
+im Bereich \SIrange{500}{2500}{\per\minute} den Sollwert im Mittel auf
+\SI{0,1}{\per\minute} genau, und in Dauerläufen von je zehn Minuten traten keine Störungen
+durch die Hall-Signale auf. Offen sind vor allem die Klärung des Hardware-Überstrompfads,
+der Betrieb unter Last sowie Lageregelung und sensorloser Betrieb in der Firmware.
+
+Dieser Bericht behandelt den Softwareteil. Hardware-Review und Messungen zur Charakterisierung
+der Hardware beschreibt der Hardwareteil des Projektberichts.

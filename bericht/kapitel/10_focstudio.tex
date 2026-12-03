@@ -1,22 +1,318 @@
 \chapter{PC-Software FOC Studio}
 \label{ch:focstudio}
 
+FOC Studio ist die Bedien- und Inbetriebnahmesoftware für den Antrieb am PC. Sie verbindet
+sich über einen \ac{CAN}-Adapter mit der Firmware und nutzt dafür das Protokoll \ac{FOCP}
+(\cref{sec:kom_focp}). Dieses Kapitel beschreibt die Anforderungen und das daraus
+abgeleitete Bedienkonzept (\cref{sec:fs_anforderungen}), die Architektur
+(\cref{sec:fs_architektur}), die Funktionen (\cref{sec:fs_funktionen}) sowie Tests und
+Auslieferung (\cref{sec:fs_tests}). Zielplattform ist Windows; die Version zum Abschluss der
+Arbeit ist 0.1.0.
+
+% ---------------------------------------------------------------
 \section{Anforderungen und Bedienkonzept}
-% docs/GUI_Entscheidungen.md
-\offen{Text}
+\label{sec:fs_anforderungen}
 
+\subsection{Anwender}
+
+Die Anforderungen stammen aus einer Befragung vom 3.~November 2026. Zielgruppe sind
+Studierende im Labor, Werkstatt und Service sowie Entwickler und Betreuer. Endkunden eines
+Antriebs, etwa Besitzer eines Pedelecs, sind ausdrücklich keine Zielgruppe. Daraus folgen
+zwei Bedienebenen:
+
+\begin{itemize}
+  \item \textbf{Normalmodus:} Übersicht mit Zustand, Messwerten und aktiven Fehlern,
+    Ereignisliste, Bedienung (Freigabe, STOPP, Quittieren, Regelmodus, Sollwert), Lesen
+    und Exportieren der Parameter und ein einfaches Scope mit festen Signalen (Drehzahl und
+    $i_q$, jeweils Soll und Ist).
+  \item \textbf{Expertenmodus:} zusätzlich Ändern und Importieren von Parametern, ein
+    Scope mit freier Signalauswahl, Zeitfenster, Pause und CSV-Export sowie die Seite
+    für Inbetriebnahme und Kalibrierung.
+\end{itemize}
+
+Der Expertenmodus wird im Menü eingeschaltet und muss in einem Dialog mit Warnhinweis
+bestätigt werden. Ein Passwort gibt es nicht: Der Dialog soll ein versehentliches
+Umschalten verhindern, nicht ein absichtliches. Die Oberfläche ist auf Deutsch und Englisch
+verfügbar. Voreingestellt ist die Sprache des Systems.
+
+\subsection{Sicherheit in der Bedienung}
+
+Für die Sicherheit am Aufbau gilt:
+
+\begin{itemize}
+  \item \textbf{STOPP:} Der Knopf steht immer sichtbar in der Werkzeugleiste. Leertaste und
+    Esc sind anwendungsweite Shortcuts und lösen STOPP in jedem Fenster aus, auch in
+    Dialogen; der Knopf selbst nimmt keinen Fokus an. Die Leertaste betätigt deshalb keine
+    anderen Knöpfe, und Esc schließt keine Dialoge. Bedient wird stattdessen über Alt mit dem
+    unterstrichenen Buchstaben, Enter und Tab.
+  \item \textbf{Sicherheitsdialog:} Vor der ersten Freigabe einer Programmsitzung an
+    echter Hardware müssen vier Punkte bestätigt werden, darunter, dass sich der Ausgang
+    des Netzteils sofort abschalten lässt (\cref{sec:schutz_komm}). Voreingestellt ist
+    \enquote{Abbrechen}. Beim virtuellen Antrieb entfällt der Dialog.
+  \item \textbf{Parameter:} Änderungen werden gesammelt und erst mit \enquote{Übernehmen}
+    in den Antrieb geschrieben. Beim Import einer Parameterdatei werden Kennung, Name und
+    Wertebereich jedes Eintrags geprüft.
+\end{itemize}
+
+% ---------------------------------------------------------------
 \section{Architektur}
-% host/core (fochost, Qt-frei): Transporte Sim, CANable/gs_usb, SocketCAN, PCAN; Device
-% host/studio (Qt 6 Widgets, Qwt); host/app (ImGui, Entwicklerwerkzeug)
-% Entscheidung für Qwt nach Plot-Benchmark
-\offen{Text, Architekturbild}
+\label{sec:fs_architektur}
 
+FOC Studio besteht aus zwei Teilen (\cref{fig:fs_architektur}):
+
+\begin{itemize}
+  \item \textbf{Kern} (\datei{host/core}, Bibliothek \texttt{fochost}): Verbindung zum
+    Antrieb, Parameterverwaltung, Telemetrie und Ereignisse. Er ist in C++ geschrieben und
+    hängt nicht von Qt ab. Dadurch lässt er sich ohne Oberfläche testen und auch in
+    Kommandozeilenwerkzeugen wie \skript{focp\_test} verwenden, mit dem die Hardwaretests
+    in \cref{ch:schutz} skriptgesteuert ausgeführt wurden.
+  \item \textbf{Oberfläche} (\datei{host/studio}): Qt~6 Widgets mit der Plot-Bibliothek
+    Qwt. Die Klasse \texttt{DriveController} fragt den Kern alle \SI{33}{\milli\second} ab und hält
+    einen Schnappschuss des Antriebszustands, aus dem alle Seiten lesen.
+\end{itemize}
+
+Beide Teile verwenden die Protokollbibliothek aus \datei{protocol/}, also denselben Code
+wie die Firmware (\cref{sec:kom_focp}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm,
+        inner sep=4pt, font=\small},
+      >={Stealth}]
+    \node[box, minimum width=62mm] (gui) {Oberfläche \datei{host/studio}\\
+      Qt~6 Widgets, Qwt};
+    \node[box, minimum width=62mm, below=7mm of gui] (core) {Kern \datei{host/core}
+      (\texttt{fochost})\\Parameter, Telemetrie, Ereignisse};
+    \node[box, minimum width=62mm, below=7mm of core] (proto) {Protokollbibliothek
+      \datei{protocol/}\\(gleicher Code wie in der Firmware)};
+    \node[box, right=8mm of core, minimum width=22mm] (tool) {\skript{focp\_test}};
+    \node[box, below=10mm of proto, xshift=-40.5mm, minimum width=24mm] (gs) {gs\_usb\\(CANable)};
+    \node[box, right=3mm of gs, minimum width=24mm] (sc) {SocketCAN\\(Linux)};
+    \node[box, right=3mm of sc, minimum width=24mm] (pc) {PCAN};
+    \node[box, right=3mm of pc, minimum width=24mm] (sim) {virtueller\\Antrieb};
+    \draw[->] (gui) -- (core);
+    \draw[->] (tool) -- (core);
+    \draw[->] (core) -- (proto);
+    \foreach \n in {gs, sc, pc, sim} \draw[->] (proto.south) -- (\n.north);
+  \end{tikzpicture}
+  \caption{Aufbau von FOC Studio mit den vier Transporten zum Antrieb}
+  \label{fig:fs_architektur}
+\end{figure}
+
+\subsection{Transporte}
+
+Der Kern greift über eine gemeinsame Schnittstelle auf den Bus zu. Es gibt vier
+Umsetzungen:
+
+\begin{itemize}
+  \item \textbf{gs\_usb:} für den im Labor verwendeten Adapter CANable mit der Firmware
+    candleLight. Unter Windows wird der Adapter über den Standardtreiber WinUSB
+    angesprochen; eine Treiberinstallation ist nicht nötig. Das Protokoll besteht aus vier
+    Control Requests und Bulk-Rahmen von \SI{20}{Byte} und wurde nach seiner Beschreibung
+    neu umgesetzt. Die vorhandene Bibliothek \texttt{candle\_api} wurde nicht verwendet, weil
+    sie seit 2017 nicht verändert wurde, nur unter Windows läuft und unter LGPL~3 nur als
+    getrennte DLL sinnvoll einzubinden wäre. Damit bei Telemetrie mit mehreren tausend
+    Rahmen je Sekunde keine Rahmen verloren gehen, sind ständig acht Bulk-Reads (Overlapped I/O) offen.
+  \item \textbf{SocketCAN:} für Linux, wo der Kernel-Treiber \texttt{gs\_usb} den CANable als
+    Netzwerkschnittstelle bereitstellt. Der Linux-Build ist bisher nicht geprüft.
+  \item \textbf{PCAN:} für Adapter von PEAK, zur Laufzeit geladen. Diese Umsetzung ist
+    nicht an Hardware getestet.
+  \item \textbf{Virtueller Antrieb:} ein Softwaremodell aus Motor, Wechselrichter,
+    Hall-Sensoren, Reglern und Zustandsautomat. Seine Protokollseite ist derselbe C-Code wie
+    im Antrieb, die Oberfläche spricht mit ihm also genauso wie mit der Firmware. Er dient
+    Tests, Vorführungen (Startoption \texttt{--demo}) und der Entwicklung ohne Aufbau.
+\end{itemize}
+
+Beim Verbinden fragt FOC Studio alle Parameter ab. Damit der Adapter dabei keine Rahmen
+verwirft, wartet der Transport, solange acht gesendete Rahmen noch nicht vom Bus bestätigt
+sind. Unbeantwortete Parameteranfragen stellt der Kern nach \SI{300}{\milli\second} erneut als
+Lesezugriff, bis zu viermal (\cref{sec:kom_focp}). Ein verlorener Schreibzugriff wird nicht
+wiederholt; das Lesen zeigt den Wert, der tatsächlich im Antrieb steht.
+
+\subsection{Wahl der Plot-Bibliothek}
+
+Das Scope soll bis zu acht Signale mit 30\,fps darstellen. Zur Auswahl
+standen Qwt und JKQtPlotter. Beide wurden mit einem eigenen Messprogramm unter gleicher Last
+verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\hertz},
+\SI{2}{\second}), je Bild etwa 333 neue Punkte je Signal. Das Zeitbudget je Frame beträgt
+\SI{33}{\milli\second} (\cref{tab:plotbench}).
+
+\begin{table}[H]
+  \centering
+  \caption{Vergleich der Plot-Bibliotheken (Intel Core i7-10700, Release-Build,
+    ohne Antialiasing)}
+  \label{tab:plotbench}
+  \small
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Bibliothek & Einstellung & Plots & Frame-Zeit (Mittel) & fps \\
+    \midrule
+    Qwt & Standard & 1 & \SI{43,2}{\milli\second} & \num{23,1} \\
+    Qwt & \texttt{FilterPointsAggressive} & 1 & \SI{24,4}{\milli\second} & \num{30,3} \\
+    Qwt & Standard & 8 & \SI{44,7}{\milli\second} & \num{22,4} \\
+    Qwt & \texttt{FilterPointsAggressive} & 8 & \SI{30,6}{\milli\second} & \num{30,4} \\
+    JKQtPlotter & Standard & 1 & \SI{2079}{\milli\second} & \num{0,5} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Nur Qwt erreicht 30\,fps, und nur mit \texttt{FilterPoints\-Aggressive}, das je Pixelspalte
+nur Minimum und Maximum zeichnet (Decimation).
+JKQtPlotter zeichnet jeden Punkt und lag um etwa den Faktor 60 über dem Budget; die
+Messreihe wurde dort abgebrochen, weil weitere Einstellungen daran nichts ändern konnten.
+Qwt braucht außerdem nur die Qt-Module Widgets, PrintSupport und Concurrent, JKQtPlotter
+zusätzlich Svg, Xml und OpenGL. Die Lizenzen beider Bibliotheken wären zulässig gewesen.
+
+Im Scope werden Kurven deshalb immer mit \texttt{FilterPointsAggressive} und ohne
+Antialiasing gezeichnet. Weil bei acht Plots das 95.~Perzentil der Frame-Zeit knapp über
+\SI{33}{\milli\second} liegt, wird zudem nur der sichtbare Tab neu gezeichnet.
+
+% ---------------------------------------------------------------
 \section{Funktionen}
-% Übersicht/Dashboard, Parameter (JSON-Import/-Export), Scope, Inbetriebnahme,
-% Expertenmodus, Ereignisprotokoll, Deutsch/Englisch
-\offen{Text, Screenshot}
-% \includegraphics[width=\linewidth]{focstudio_dashboard}
+\label{sec:fs_funktionen}
 
+Alle Funktionen wurden einmal an der Hardware durchgespielt (Profil \texttt{datasheet}, Motor ohne
+Last, \SI{24,3}{\volt}). \Cref{tab:fs_durchgang} fasst den Durchgang zusammen.
+
+\begin{table}[H]
+  \centering
+  \caption{Durchgang durch FOC Studio an der Hardware}
+  \label{tab:fs_durchgang}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{40mm}
+      >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Schritt & Ergebnis \\
+    \midrule
+    Verbinden (CANable, \SI{1}{\mega\bit\per\second}, Knoten 1) & Übersicht: Zustand
+      \enquote{Bereit}, \SI{24,3}{\volt}, \SI{18,4}{\celsius}, Drehzahlregelung,
+      Hall-Sensoren, keine Fehler \\
+    Freigeben & Sicherheitsdialog mit vier Punkten; \enquote{Freigeben} erst nach allen
+      vier Bestätigungen \\
+    Sollwert \SI{1000}{\per\minute} & Zustand \enquote{In Betrieb}, die Drehzahl folgt dem
+      Sollwert; beim Anlauf für wenige Millisekunden $i_q \approx \SI{7}{\ampere}$ bei
+      $i_{q,\mathrm{ref}} = \SI{5,6}{\ampere}$ \\
+    Scope $i_A$, $i_B$, $i_C$ & Abtastung mit \SI{2}{\kilo\hertz} (Teiler 10 von
+      \SI{20}{\kilo\hertz}), ein Abtastwert verloren \\
+    Parameter zur Laufzeit & \texttt{spd.Kp} geändert und übernommen \\
+    Fehler auslösen (Überstromschwelle \texttt{inv.I\_max} auf \SI{2}{\ampere}) & Zustand \enquote{Fehler}, aktiver Fehler
+      \enquote{Überstrom} mit Hinweistext, \enquote{Freigeben} gesperrt \\
+    Schwelle zurück auf \SI{15}{\ampere}, quittieren & Zustand \enquote{Bereit} \\
+    Ereignisliste & Verbindung, Zustandswechsel, Fehler und Quittierung mit Zeitstempel (Firmware
+      ab \texttt{5e4a707}; vorher sendete die Firmware keine Ereignisse) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+FOC Studio nennt den Software-Pfad der Überstromabschaltung \enquote{Überstrom} und den
+Hardware-Pfad \enquote{Überstromabschaltung (Hardware)}; \skript{focp\_test} gibt dieselben
+Fehler als \enquote{Überstrom (SW)} und \enquote{Überstrom (HW)} aus (\cref{sec:schutz_strom}).
+
+\paragraph{Übersicht und Bedienung.} Die Übersicht zeigt den Zustand als farbiges Feld, die
+wichtigsten Messwerte, die aktiven Fehler mit einem Hinweis zur Abhilfe und das einfache
+Scope (\cref{fig:fs_uebersicht}). Rechts liegen Freigabe, Quittierung, Regelmodus und
+Sollwert. Den Sollwert sendet und speichert nur der \texttt{DriveController}; so zeigen alle
+Ansichten denselben Wert.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{09_FS_2_Bereit}
+  \caption{Übersicht nach dem Verbinden mit dem Antrieb}
+  \label{fig:fs_uebersicht}
+\end{figure}
+
+\paragraph{Scope.} Im Expertenmodus lassen sich bis zu acht Signale auswählen. Die Drehzahl
+ist immer belegt, weil die Übersicht sie braucht. Die Abtastrate ergibt sich aus dem
+Basistakt der Firmware (\SI{20}{\kilo\hertz}) und einem einstellbaren Teiler. Wie viele
+Signale bei welcher Rate übertragen werden können, begrenzt die Bitrate von
+\SI{1}{\mega\bit\per\second} (\cref{sec:kom_telem}). \Cref{fig:fs_scope} zeigt die drei
+Phasenströme bei \SI{1000}{\per\minute}. Die Ströme verlaufen treppenförmig, weil der Winkel
+aus den Hall-Signalen nur alle \SI{60}{\degree} elektrisch neu bestimmt wird. Auch die
+Drehzahl ändert sich nur mit jeder Hall-Flanke. Aufzeichnungen lassen sich als CSV
+exportieren.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{09_FS_8_Scope_50ms}
+  \caption{Scope im Expertenmodus: Drehzahl und Phasenströme bei \SI{1000}{\per\minute},
+    Zeitfenster \SI{50}{\milli\second}, Abtastung \SI{2}{\kilo\hertz}}
+  \label{fig:fs_scope}
+\end{figure}
+
+\paragraph{Parameter.} Die Parameterseite listet alle Parameter mit Wert, Einheit und
+Grenzen. Gespeichert werden Parameter als JSON-Datei mit Format-, Protokoll- und
+Tabellenversion. Den Export gibt es auch im Normalmodus, damit etwa die Werkstatt einen
+Stand sichern kann. Zur Laufzeit wirksam sind in der Firmware die Verstärkungen von Strom-
+und Drehzahlregler, die Grenzen von $i_q$ sowie die Schwellen für Überstrom und
+Überspannung (\cref{sec:kom_telem}).
+
+\paragraph{Ereignisse.} Die Ereignisliste zeigt Verbindung, Zustandswechsel, gesetzte und
+gelöschte Fehler und Quittierungen mit Zeitstempel (\cref{fig:fs_ereignisse}). Die Texte
+erzeugt die Oberfläche selbst aus Art und Code des Ereignisses, damit sie übersetzbar sind.
+Zusätzlich schreibt FOC Studio alle Einträge in eine Logdatei je Tag. Die Firmware meldet Änderungen im
+Takt der Statusmeldung (\SI{100}{\milli\second}). Ein Zustand, der kürzer anliegt,
+erscheint daher nicht in der Liste, etwa \enquote{In Betrieb} zwischen Freigabe und
+Überstromabschaltung im Durchgang.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{09_FS_14_Ereignisse_Fehler}
+  \caption{Ereignisliste nach einer Überstromabschaltung}
+  \label{fig:fs_ereignisse}
+\end{figure}
+
+\paragraph{Inbetriebnahme.} Die Seite enthält die Wahl des Lagegebers und Kalibrierungen
+(Stromoffset, Hall-Offset, Motoridentifikation). Die Firmware von \datei{app\_speed}
+unterstützt nur Hall-Sensoren und keinen der Kalibrierbefehle (\cref{sec:kom_focp}). Die Seite
+ist deshalb nur mit dem virtuellen Antrieb nutzbar.
+
+% ---------------------------------------------------------------
 \section{Tests und Auslieferung}
-% ctest, virtueller Antrieb (--demo), Installer (NSIS/CPack)
-\offen{Text}
+\label{sec:fs_tests}
+
+\subsection{Automatische Tests}
+
+Die PC-Seite hat fünf Testprogramme, die mit \texttt{ctest} ausgeführt werden
+(\cref{tab:fs_tests}). Zum Abschluss der Arbeit bestanden alle fünf.
+
+\begin{table}[H]
+  \centering
+  \caption{Automatische Tests der PC-Seite}
+  \label{tab:fs_tests}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Test & Inhalt \\
+    \midrule
+    \texttt{protocol} & Protokollbibliothek und Anbindung der Firmware
+      (\datei{firmware/\allowbreak focp\_c28x.c}): Befehle, Parameter, Fehlerbits,
+      Quittierung, Überstrom, Stromsumme, Ereignismeldungen \\
+    \texttt{virtual\_drive} & virtueller Antrieb im geschlossenen Regelkreis: Anlauf,
+      Drehzahl- und Lageregelung, sensorloser und hybrider Betrieb, Fehlerreaktionen,
+      gestörte Hall-Signale \\
+    \texttt{device\_sim} & Kern gegen den virtuellen Antrieb in Echtzeit: Parameter
+      schreiben und lesen, Telemetrie \\
+    \texttt{gsusb} & Transport gs\_usb gegen ein simuliertes Gerät: Bit-Timing,
+      Rahmenaufbau, Reihenfolge der Steueranfragen, Fremdverkehr auf dem Bus \\
+    \texttt{paramfile} & Lesen und Schreiben der JSON-Parameterdateien \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Der Test \texttt{protocol} übersetzt den C-Code der Firmwareanbindung für den PC und ersetzt
+die Hardwarezugriffe durch Stubs. So ließen sich die Schutzfunktionen im C-Code
+(\cref{ch:schutz}), etwa die Quittierung eines Überstroms, vor dem ersten Flashen prüfen.
+
+\subsection{Auslieferung}
+
+FOC Studio wird mit CPack als Windows-Installer (NSIS) und als ZIP-Archiv für die Nutzung
+ohne Installation gepackt. Die benötigten Qt-Bibliotheken kopiert \texttt{windeployqt} in
+das Paket, die Laufzeitbibliothek von MSVC wird mitgeliefert. Die Übersetzungen sind in das
+Programm eingebettet. Das Setup ist \SI{10,1}{\mega\byte} groß, das ZIP-Archiv
+\SI{13,3}{\mega\byte}. Geprüft wurde, dass das entpackte ZIP-Paket ohne Qt im \texttt{PATH}
+startet. Das Setup selbst wurde nicht ausgeführt.
+
+Offen sind zwei Punkte: Das Setup ist nicht signiert, Windows warnt deshalb beim ersten
+Start. Die Einheiten der Signale kommen aus der Protokolltabelle und werden nicht übersetzt
+(etwa \texttt{rpm}, \texttt{degC}).

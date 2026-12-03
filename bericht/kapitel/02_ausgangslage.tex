@@ -3,11 +3,11 @@
 
 Grundlage dieser Arbeit sind zwei Masterarbeiten, die 2023 an der Hochschule Bochum
 parallel entstanden sind: die Hardware des Frequenzumrichters \cite{darici2023} und die
-modellbasiert entwickelte Firmware \cite{akguel2023}. Dieses Kapitel beschreibt den
+modellbasiert entwickelte Firmware \cite{akguel2023}. Im Folgenden steht \ac{MA} für die
+Firmware-Masterarbeit \cite{akguel2023}. Dieses Kapitel beschreibt den
 vorgefundenen Stand aus Sicht der Software. Es stellt zunächst das Zielsystem vor, soweit
 es für das Verständnis der Firmware nötig ist, dann das Simulink-Modell der Masterarbeit
-und schließlich die Befunde, die sich bei der Analyse dieses Modells ergeben haben. Diese
-Befunde bestimmen die Reihenfolge der späteren Arbeitsschritte.
+und schließlich die Befunde, die sich bei der Analyse dieses Modells ergeben haben.
 
 % ---------------------------------------------------------------
 \section{Zielsystem im Überblick}
@@ -20,8 +20,8 @@ Der Frequenzumrichter besteht aus drei Baugruppen (\cref{fig:zielsystem}):
   \item[Steuerplatine] Eigenentwicklung aus \cite{darici2023} mit einem
     \textbf{TMS320F28386D} \cite{ti_f2838x_dm}. Der Baustein
     enthält zwei C28x-Kerne (CPU1, CPU2) mit je \SI{200}{\mega\hertz} und einen
-    Arm-Cortex-M4-Kern, den \ac{CM}, für Ethernet, der über \ac{IPC} Daten mit den C28x-Kernen
-    austauscht. Die Firmware läuft ausschließlich auf CPU1.
+    Arm-Cortex-M4-Kern, den \ac{CM}, für Ethernet. Der \ac{CM} tauscht Daten über \ac{IPC} mit
+    den C28x-Kernen aus. Die Firmware läuft ausschließlich auf CPU1.
     Den Systemtakt erzeugt ein externer \SI{25}{\mega\hertz}-Oszillator. Über USB-C stellt
     ein FT2232HL eine \acsu{JTAG}-Debugschnittstelle und eine serielle
     Schnittstelle bereit, über einen galvanisch getrennten Transceiver ist \ac{CAN}
@@ -79,7 +79,7 @@ dieser Wandlung ruft die Stromregelung auf. Damit ist die Stromregelung fest an 
 
 \begin{table}[H]
   \centering
-  \caption{Von der Firmware der \ac{MA} genutzte Peripherie (CPU1)}
+  \caption{Von der Firmware der \acs{MA} genutzte Peripherie (CPU1)}
   \label{tab:peripherie}
   \small
   \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{36mm}>{\raggedright}p{34mm}
@@ -102,10 +102,9 @@ dieser Wandlung ruft die Stromregelung auf. Damit ist die Stromregelung fest an 
 
 Einige Eigenschaften der Hardware wirken sich unmittelbar auf die Software aus. Dazu
 zählen die Speisung der ADC-Referenz aus der \SI{3,3}{\volt}-Schaltreglerschiene und die
-nur eingeschränkt realisierbare Überstromabschaltung in Hardware. Die Analyse dieser
-Eigenschaften ist Gegenstand des Hardwareteils \hwteil{Hardware-Review}. Im vorliegenden
-Bericht werden sie nur insoweit betrachtet, als sie Entwurf und Verhalten der Firmware
-beeinflussen.
+nur eingeschränkt realisierbare Überstromabschaltung in Hardware. Analysiert werden sie im
+Hardware-Review \hwteil{Hardware-Review}; hier geht es nur darum, wie sie Entwurf und
+Verhalten der Firmware beeinflussen.
 
 % ---------------------------------------------------------------
 \section{Simulink-Modell der Masterarbeit}
@@ -134,8 +133,8 @@ Vergleiche. \Cref{fig:impmodel} zeigt die oberste Modellebene.
     ]
     % Hauptsignalfluss
     \node[sub] (in) {Input\\Controller};
-    \node[sub, right=16mm of in] (spd) {Speed Control\\\scriptsize $T_s = \SI{0,5}{ms}$};
-    \node[sub, right=16mm of spd] (trq) {Torque Controller\\\scriptsize $T_s = \SI{50}{\micro s}$};
+    \node[sub, right=16mm of in] (spd) {Speed Control\\\scriptsize $T_s = \SI{0,5}{\milli\second}$};
+    \node[sub, right=16mm of spd] (trq) {Torque Controller\\\scriptsize $T_s = \SI{50}{\micro\second}$};
     \node[sub, right=16mm of trq] (plant) {Inverter and\\Motor -- Plant\\Model};
 
     % Interruptgesteuerte Subsysteme
@@ -179,12 +178,12 @@ Das Modell gliedert sich in folgende Subsysteme:
     in globalen Data Stores ab.
   \item[\block{Input Controller}] Sollwert vom Potentiometer, Unterspannung,
     Übertemperatur, SafeState-Taster sowie die CAN-Kommandos \enquote{Freemode} und
-    \enquote{speedMode}. Außerdem werden Zwischenkreis- und Gatetreiberspannung zyklisch
-    über CAN gesendet.
+    \enquote{speedMode}. Außerdem werden Zwischenkreis- und Gatetreiberspannung alle
+    \SI{200}{\milli\second} über \ac{CAN} gesendet.
   \item[\block{Speed Control}] Drehzahlregelung, Abtastzeit \SI{0,5}{\milli\second}. Sie
     enthält die Freemode-Logik (\block{Digital\_Freemode\_Check} und
     \block{Mechanical\_Freemode\_Check}), die Sollwertberechnung (\block{Speed calculator})
-    und einen \ac{PI} als Drehzahlregler (\block{PI\_Controller\_Speed}). Ausgang ist der
+    und einen PI-Regler (\acsu{PI}) als Drehzahlregler (\block{PI\_Controller\_Speed}). Ausgang ist der
     Stromsollwert $\boldsymbol{i}_{dq,\mathrm{ref}} = (0,\ i_{q,\mathrm{ref}})$.
   \item[\block{Torque Controller}] Die eigentliche \ac{FOC}. Sie wird alle
     \SI{50}{\micro\second} von der \ac{ISR} des \ac{ADC} aufgerufen und umfasst
@@ -196,7 +195,7 @@ Das Modell gliedert sich in folgende Subsysteme:
     (Mittelwertmodell) und Motor für die Simulation.
   \item[\block{IPC Write for eCAP INTs}, \block{Heartbeat LED}] Übertragung von Messwerten
     an den \ac{CM}-Kern, der sie über ein zweites Modell (\datei{TCP\_Server.slx}) per
-    Ethernet an den PC sendet, sowie eine Blink-LED als Lebenszeichen.
+    Ethernet an den PC sendet, sowie eine Heartbeat-LED.
 \end{description}
 \endgroup
 
@@ -210,8 +209,8 @@ Blockset aus den Motordaten berechnet.
 Alle hardwarenahen Teile sind über Variantenblöcke doppelt ausgeführt: Die Variante
 \texttt{sim} speist die Regelung aus dem Streckenmodell, die Variante \texttt{codegen}
 aus den Treiberblöcken des C2000 Blocksets. Simulations- und Codegenerierungspfad teilen
-sich also die Reglerlogik, nicht aber die Messkette. Diese Trennung wird bei der Diagnose
-in \cref{ch:regler} eine Rolle spielen.
+sich die Reglerlogik, nicht aber die Messkette. Ein Fehler in der Messkette des
+Simulationspfads fällt deshalb im Code nicht auf und umgekehrt (\cref{sec:grenzzyklus}).
 
 \subsection{Sicherheitslogik}
 
@@ -225,10 +224,10 @@ $-0{,}5$ gesetzt, was ein leichtes Bremsen erlaubt.
 \subsection{Anforderungen und Tests}
 
 Die \ac{MA} leitet aus einem Lastenheft neun Systemmodellanforderungen
-(SW\_ANF\_01 bis SW\_ANF\_09) ab. Vier davon sind mit Simulink Test als \ac{MIL}-Tests an
-Test-Harnesses im Modell abgesichert (\cref{tab:mil_ma}), alle vier bestanden. Die
-feldorientierte Regelung selbst (SW\_ANF\_06) und die Hall-Auswertung (SW\_ANF\_09) sind
-nur auf der Hardware gezeigt, nicht modellbasiert getestet. Die Testdatei
+(SW\_ANF\_01 bis SW\_ANF\_09) ab. Sechs davon prüfen vier \ac{MIL}-Tests mit Simulink Test an Test-Harnesses im Modell
+(\cref{tab:mil_ma}); alle vier bestanden. Die feldorientierte Regelung (SW\_ANF\_06) und die
+Hall-Auswertung (SW\_ANF\_09) sind nur auf der Hardware gezeigt, SW\_ANF\_02 (Fahrmodi) ist
+nicht umgesetzt. Die Testdatei
 \datei{Testfile\_F2838.mldatx} ist Teil der \ac{MA}.
 
 \begin{table}[H]
@@ -261,13 +260,13 @@ Zwei Teile des Ausgangsstands ließen sich nicht direkt weiterverwenden:
     belegt sind als auf der controlCARD des Herstellers, wurden in der \ac{MA} Dateien des
     C2000 Support Package geändert (Präprozessorschalter
     \texttt{CARPEDIEM\_PIN\_CORRECTION}). Diese Änderungen sind nicht Teil des Archivs.
-    Außerdem verstößt eine Änderung an der Toolbox gegen die Reproduzierbarkeit des Builds.
+    Außerdem wäre der Build mit einer geänderten Toolbox nicht mehr reproduzierbar.
     Die Ethernet-Strecke über den \ac{CM} wurde daher nicht weiterverfolgt; die
     Kommunikation läuft stattdessen über \ac{CAN} (\cref{ch:kommunikation}).
   \item \textbf{Zielprozessor:} Das Modell ist für den TMS320F28388D der controlCARD
     konfiguriert, auf der Platine sitzt der pinkompatible TMS320F28386D. Auch die
     Taktquelle in den Hardware-Einstellungen musste an den externen
-    \SI{25}{\mega\hertz}-Oszillator angepasst werden (\cref{ch:codegen}).
+    \SI{25}{\mega\hertz}-Oszillator angepasst werden (\cref{sec:codegen_takt}).
 \end{itemize}
 
 % ---------------------------------------------------------------
@@ -298,16 +297,16 @@ zusammengefasst. Sie werden im weiteren Bericht mit diesen Kürzeln referenziert
        & \cref{ch:regler} \\
     B3 & Motordaten um Faktoren neben dem Datenblatt
        & Auslegung und Streckenmodell passen nicht zum Motor
-       & Profil \texttt{datasheet} (\cref{ch:vorgehen}) \\
+       & Profil \texttt{datasheet} (\cref{sec:profile}) \\
     B4 & Strom-PU-Basis im Modell weicht von der Bezugsgröße ab
        & wirksame Reglerverstärkung anders als ausgelegt
        & \cref{ch:regler} \\
     B5 & Variable \texttt{dataType} fehlt in der Parameterdatei
        & Modell nicht ohne Zusatzschritt übersetzbar
-       & \cref{ch:bibliothek} \\
+       & \cref{sec:p0} \\
     B6 & ADC-Referenz \SI{3,36}{\volt} statt \SI{3,3}{\volt}
        & \SI{1,8}{\percent} Verstärkungsfehler
-       & Profil \texttt{datasheet} \\
+       & Profil \texttt{datasheet} (\cref{sec:profile}) \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -319,8 +318,8 @@ Am Block \block{PI\_Controller\_Speed} ist als Integralverstärkung
 \texttt{UseKiTs} gesetzt. Die Variable \texttt{Ki\_speed\_texas} stammt aus
 \texttt{SetControllerParameters} und ist bereits der Integralbeiwert je Abtastschritt in der
 Form der TI-Bibliothek, also $T_s/T_n$ ohne $K_p$. Er wird im Block ein zweites Mal mit der
-Abtastzeit multipliziert. Statt etwa $0{,}095$ je Schritt wirkt so ein Wert von etwa
-$6{,}6 \cdot 10^{-6}$. Der Drehzahlregler arbeitet damit praktisch als reiner P-Regler mit
+Abtastzeit multipliziert. Statt des richtigen Integralanteils
+$K_p\,T_s/T_n \approx 0{,}095$ je Schritt wirkt so etwa $6{,}6 \cdot 10^{-6}$. Der Drehzahlregler arbeitet damit praktisch als reiner P-Regler mit
 $K_p = 7{,}2$ und kann eine bleibende Regelabweichung nicht ausregeln.
 
 Die beiden Stromregler im \block{Torque Controller} haben denselben Fehler im
@@ -383,8 +382,8 @@ Das Modell verwendet eine Variable \texttt{dataType} zur Wahl zwischen Gleit- un
 Festkommavarianten, die in \datei{params\_f2838.mat} fehlt. Ohne zusätzliches Anlegen dieser
 Variable lässt sich das Modell nicht übersetzen. Die Referenzspannung der \ac{ADC} ist in den
 Parametern mit \SI{3,3}{\volt} angesetzt. Auf der Platine hängt sie an der
-\SI{3,3}{\volt}-Versorgung, die mit \SI{3,36}{\volt} gemessen wurde \cite{darici2023}. Alle
-analogen Messwerte haben dadurch einen Verstärkungsfehler von \SI{1,8}{\percent}.
+\SI{3,3}{\volt}-Versorgung, die mit \SI{3,36}{\volt} gemessen wurde \cite{darici2023}. Spannungs-,
+Temperatur- und Sollwertmessung haben dadurch einen Verstärkungsfehler von \SI{1,8}{\percent}.
 
 \subsection*{Weitere Auffälligkeiten}
 
@@ -400,8 +399,8 @@ Arbeitsschritt erforderten, aber bei einer Weiterentwicklung zu beachten sind:
   \item Mehrere Anforderungstexte entsprechen nicht mehr dem Modell, zum Beispiel die
     Begrenzung des Drehzahlreglers in SW\_ANF\_05.
   \item Die \ac{IPC}-Blöcke senden ständig an den \ac{CM}-Kern, auch wenn dort kein Programm
-    läuft. Das führte später auf der Hardware dazu, dass die Strom-\ac{ISR} hängen blieb
-    (\cref{ch:kommunikation}).
+    läuft. In einem späteren Stand blieb die Strom-\ac{ISR} in einem dieser Blöcke hängen;
+    die genaue Ursache ist nicht geklärt, die Blöcke wurden entfernt (\cref{sec:kom_ipc}).
 \end{itemize}
 
 \section{Folgerungen}
@@ -418,7 +417,7 @@ Weiterverwendung als Framework fehlt aber dreierlei:
 	\item Die Komponenten sind fest in ein einziges
 	Anwendungsmodell eingebaut.
 \end{enumerate}
- Daraus ergibt sich die Reihenfolge der folgenden Kapitel:
-zuerst die Parameter aus Skripten bei bitgleichem Verhalten, dann die Aufteilung in eine
-Bibliothek, erst danach die Korrekturen an den Reglern. Jede Korrektur wurde einzeln vorgenommen und in anschließend in der Simulation nachgewiesen.
-Dadurch war es möglich die Korrektheit jeder Korrektur zu überprüfen bevor die nächste vorgenommen wurde.
+Daraus ergibt sich die Reihenfolge der folgenden Kapitel: zuerst die Parameter in Skripte
+überführen, ohne das Verhalten zu ändern, dann die Aufteilung in eine Bibliothek, erst danach
+die Korrekturen an den Reglern. Jede Korrektur wurde einzeln eingebaut und in der Simulation
+geprüft, bevor die nächste kam.

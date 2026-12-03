@@ -21,8 +21,8 @@ genutzt wird.
 Die Firmware nutzt das \ac{CAN}-Modul A des Mikrocontrollers auf GPIO4/5. Ein galvanisch
 getrennter Transceiver (ISO1050) verbindet es mit dem Bus. Seine Busseite wird über eine
 eigene \SI{5}{\volt}-Versorgung (VCC2) gespeist \hwteil{CAN-Schnittstelle}. Die Bitrate ist
-\SI{1}{\mega\bit\per\second}: Bei \SI{200}{\mega\hertz} Systemtakt und Vorteiler 20 ergeben
-sich 10 Zeitquanten je Bit (TSEG1 = 5, TSEG2 = 4, Synchronisationssprungweite 2). Auf der
+\SI{1}{\mega\bit\per\second}: Bei \SI{200}{\mega\hertz} Systemtakt und Prescaler 20 ergeben
+sich 10 Time Quanta je Bit (TSEG1 = 5, TSEG2 = 4, SJW = 2). Auf der
 PC-Seite dient ein USB-CAN-Adapter (CANable mit candleLight-Firmware) als Gegenstelle.
 
 Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}). Sie sind in Blöcken des
@@ -30,12 +30,13 @@ Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}). Sie sind in Blöck
 
 \begin{table}[H]
   \centering
-  \caption{\ac{CAN}-Botschaften aus der \ac{MA}}
+  \caption{\ac{CAN}-Botschaften aus der \ac{MA} (Mailbox = Nummer des DCAN-Message-Objekts;
+    der Blockparameter zählt ab 0)}
   \label{tab:can_ma}
   \small
   \begin{tabular}{@{}lllc@{}}
     \toprule
-    ID & Richtung & Inhalt & Message-Objekt \\
+    ID & Richtung & Inhalt & Mailbox \\
     \midrule
     \texttt{0x101} & empfangen & Freemode-Anforderung & 10 \\
     \texttt{0x102} & empfangen & speedMode (Drehzahlbereich) & 16 \\
@@ -47,7 +48,7 @@ Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}). Sie sind in Blöck
 
 \subsection{Inbetriebnahme}
 
-\ac{CAN} wurde zunächst mit einer Testfirmware ohne PWM in Betrieb genommen
+\ac{CAN} wurde zunächst mit einer Testfirmware ohne \ac{PWM} in Betrieb genommen
 (\datei{models/\allowbreak test/\allowbreak foc\_can\_\allowbreak probe.slx}). Sie sendet alle \SI{200}{\milli\second} einen
 Zähler und beantwortet eine Testbotschaft mit einem Echo. Der Bus läuft fehlerfrei, wenn drei
 Voraussetzungen erfüllt sind:
@@ -67,20 +68,20 @@ Unter diesen Bedingungen kommen \texttt{0x110} und \texttt{0x111} von \datei{app
 Abstand von \SI{200}{\milli\second} ohne Busfehler an.
 
 Zur Diagnose wurden die Register des \ac{CAN}-Moduls über \ac{JTAG} ausgelesen
-(\skript{ccs\_read\_\allowbreak can\_\allowbreak status.js}): Fehlerzustand, Sendefehlerzähler und der Code des
-letzten Fehlers. Bei fehlendem VCC2 zeigten sie Bus-off, einen Sendefehlerzähler von 248 und
-den Fehlercode \enquote{Bit1Error}. Das Bit-Timing im selben Register war richtig
-eingestellt. Auf der PC-Seite liest \skript{gsusb\_can\_check.ps1} den Bus mit, einschließlich
-der Fehlerrahmen des Adapters.
+(\skript{ccs\_read\_\allowbreak can\_\allowbreak status.js}): Fehlerzustand, Sendefehlerzähler (TEC) und der Code des
+letzten Fehlers (LEC). Bei fehlendem VCC2 zeigten sie Bus-off, einen TEC von 248 und den
+Fehlercode Bit0Error (LEC = 5): Der Controller sendet dominant und liest rezessiv zurück.
+Das Bit-Timing-Register (BTR) war richtig eingestellt. Auf der PC-Seite liest \skript{gsusb\_can\_check.ps1} den Bus mit, einschließlich
+der Error Frames des Adapters.
 
-\subsection{Trennung der Message-Objekte}
+\subsection{Getrennte Mailboxen für 0x110 und 0x111}
 
-Im Modell der \ac{MA} senden \texttt{0x110} und \texttt{0x111} über dasselbe Message-Objekt.
-Teilen sich zwei Botschaften ein Objekt, kann die zweite die erste überschreiben, bevor diese
-gesendet ist. \skript{foc\_can\_mailboxes} legt \texttt{0x111} deshalb auf ein eigenes Objekt
-(\cref{tab:can_ma}). Das Skript prüft vorher, dass das Objekt frei ist. Im erzeugten Code
-wurde die Trennung bestätigt, der Äquivalenznachweis ergab keine Abweichung, und die
-\ac{MIL}-Tests bestanden.
+Im Modell der \ac{MA} senden \texttt{0x110} und \texttt{0x111} über dieselbe Mailbox.
+Teilen sich zwei Botschaften eine Mailbox, kann die zweite die erste überschreiben, bevor diese
+gesendet ist. \skript{foc\_can\_mailboxes} legt \texttt{0x111} deshalb auf eine eigene
+Mailbox (\cref{tab:can_ma}). Das Skript prüft vorher, dass sie frei ist. Im erzeugten Code
+liegen die beiden Botschaften jetzt auf den Mailboxen 2 und 3, auf dem Bus kommen sie getrennt
+im \SI{200}{\milli\second}-Takt an.
 
 % ---------------------------------------------------------------
 \section{Protokoll FOCP}
@@ -90,9 +91,9 @@ wurde die Trennung bestätigt, der Äquivalenznachweis ergab keine Abweichung, u
 
 Das Projekt sieht vor, die Firmware vollständig aus Simulink-Modellen zu erzeugen. Für
 \ac{FOCP} gab es bereits eine Protokollbibliothek in C, die auch FOC Studio auf dem PC nutzt.
-Es wurde entschieden, diesen Code als \emph{Custom Code} in die Firmware einzubinden. Das ist
-eine bewusste Abweichung von der modellbasierten Vorgabe. Grund ist die Wiederverwendung: Das
-Protokoll liegt damit nur einmal vor und gilt für Firmware und FOC Studio gleichermaßen.
+Dieser Code wird als \emph{Custom Code} in die Firmware eingebunden, abweichend von der
+modellbasierten Vorgabe. Grund ist die Wiederverwendung: Das Protokoll liegt nur einmal vor
+und gilt für Firmware und FOC Studio.
 Eine zweite Umsetzung im Modell müsste bei jeder Änderung des Protokolls parallel gepflegt
 werden, und beide Seiten könnten unbemerkt auseinanderlaufen.
 
@@ -102,20 +103,25 @@ Die Abweichung ist auf zwei Teile begrenzt:
   \item \textbf{Protokollbibliothek} (\datei{protocol/}): reines C99, ohne dynamischen
     Speicher und ohne Abhängigkeiten. Dieselben Quellen werden für den PC übersetzt und dort
     mit Unit-Tests geprüft.
-  \item \textbf{Anbindung an den Baustein} (\datei{firmware/focp\_c28x.c}): Zugriff auf das
-    \ac{CAN}-Modul, Umschaltung der Sollwertquelle, Zustandsmeldung und Telemetrie.
+  \item \textbf{Target-Anbindung} (\datei{firmware/\allowbreak focp\_c28x.c},
+    \datei{focp\_target.c}): Zugriff auf das \ac{CAN}-Modul, Umschaltung der Sollwertquelle,
+    Zustandsmeldung, Telemetrie sowie Überstrom- und Stromsummenüberwachung mit Trip und
+    Quittierung (\cref{sec:schutz_strom}).
 \end{itemize}
 
 Die Regelung selbst bleibt vollständig im Modell. Der C-Code liefert dem Modell einen
-Sollwert und ein Freemode-Signal und liest Messwerte aus.
+Sollwert, die Drehzahlstufe (speedMode) und ein Freemode-Signal und liest Messwerte aus. Im
+\ac{FOCP}-Betrieb wählt die Firmware die Drehzahlstufe passend zum Sollwert selbst; vorher
+begrenzte die Stufe des Potentiometerbetriebs einen Sollwert von \SI{2000}{\per\minute} auf
+\SI{1333}{\per\minute} (\skript{foc\_focp\_speedmode}).
 
 \subsection{Einbau in das Modell}
 
 \skript{foc\_add\_focp} legt auf der obersten Ebene von \datei{app\_speed} ein Subsystem
 \block{FOCP} an. Es läuft im Takt der Drehzahlregelung (\SI{2}{\kilo\hertz}) und ruft den
 C-Code über eine MATLAB Function mit \texttt{coder.ceval} auf, und zwar nur im erzeugten
-Code. In der Simulation gibt der Block \enquote{nicht aktiv} aus. Ein Umschalter vor dem
-Sollwerteingang der \block{Speed Control} und ein ODER-Glied am Freemode-Eingang verbinden
+Code. In der Simulation gibt der Block \enquote{nicht aktiv} aus. Ein \block{Switch} vor dem
+Sollwerteingang der \block{Speed Control} und ein \block{OR}-Block am Freemode-Eingang verbinden
 den Block mit der Regelung. \datei{focLib} bleibt dabei unverändert. Weil der Block in der
 Simulation keine Wirkung hat, ergab der Äquivalenznachweis zum Altmodell weiterhin keine
 Abweichung.
@@ -150,7 +156,7 @@ Funktionscodes beginnen bei \texttt{0x20}, damit die Identifier nicht mit den Bo
     ID & Richtung & Inhalt \\
     \midrule
     \texttt{0x201} & PC $\to$ Antrieb & Befehl: Freigabe, Sperre, Fehler quittieren, Sollwert,
-      Telemetrie einrichten, Info anfordern, Lebenszeichen, Standardwerte laden \\
+      Telemetrie einrichten, Info anfordern, Heartbeat, Standardwerte laden \\
     \texttt{0x211} & PC $\to$ Antrieb & Parameter lesen oder schreiben (Kennung, Wert als
       32-Bit-Gleitkommazahl) \\
     \texttt{0x221} & Antrieb $\to$ PC & Antwort auf eine Parameteranfrage (Status, Kennung,
@@ -184,7 +190,7 @@ und auf dem C28x.
   label={lst:focp_bytes}]{../protocol/src/focp.c}
 
 Von den Befehlen setzt die Firmware Freigabe, Sperre, Fehlerquittierung, Sollwert,
-Telemetrie, Info, Lebenszeichen und das Laden der Standardwerte um. Nicht umgesetzt sind die
+Telemetrie, Info, Heartbeat und das Laden der Standardwerte um. Nicht umgesetzt sind die
 Kalibrierbefehle und das Speichern der Parameter im nichtflüchtigen Speicher. Die Firmware
 arbeitet nur in der Betriebsart Drehzahlregelung.
 
@@ -199,8 +205,8 @@ gilt:
     übertragen und in der Firmware in den normierten Sollwert der \block{Speed Control}
     umgerechnet.
   \item Der Antrieb bleibt im Freemode, bis er ausdrücklich freigegeben wird.
-  \item FOC Studio sendet regelmäßig ein Lebenszeichen. Bleibt es bei freigegebenem Antrieb
-    länger als \SI{500}{\milli\second} aus (Parameter \texttt{comm.timeout\_ms}), geht der
+  \item FOC Studio sendet alle \SI{100}{\milli\second} einen Heartbeat. Bleibt er bei
+    freigegebenem Antrieb länger als \SI{500}{\milli\second} aus (Parameter \texttt{comm.timeout\_ms}), geht der
     Antrieb in den Freemode und meldet den Fehler \enquote{Kommunikation}. Eine neue Freigabe
     ist erst nach der Quittierung möglich.
 \end{itemize}
@@ -209,30 +215,32 @@ Die Umschaltung gilt bis zum nächsten Neustart. Ein Rückfall auf das Potentiom
 vorgesehen. Bei einem Verbindungsabbruch hält der Antrieb deshalb an, statt auf einen anderen
 Sollwert zu wechseln.
 
-\subsection{Message-Objekte und Lastspitzen}
+\subsection{Mailboxen und Parameter-Burst}
 
-Die Anbindung belegt eigene Message-Objekte des \ac{CAN}-Moduls und lässt die vier Objekte
-des Blocksets unberührt:
+Die Anbindung belegt eigene Mailboxen des \ac{CAN}-Moduls und lässt die vier Mailboxen des
+Blocksets unberührt:
 
 \begin{itemize}
-  \item \textbf{Empfang:} Die Objekte 17 bis 31 bilden einen FIFO mit 15 Plätzen. Ein
+  \item \textbf{Empfang:} Die Mailboxen 17 bis 31 bilden einen \ac{FIFO} mit 15 Plätzen. Ein
     gemeinsamer Filter (Identifier \texttt{0x201}, Maske \texttt{0x7EF}) lässt genau Befehle
     (\texttt{0x201}) und Parameteranfragen (\texttt{0x211}) durch.
-  \item \textbf{Senden:} Die Objekte 4 bis 9 werden reihum verwendet. Ein Objekt wird erst
-    wieder beschrieben, wenn seine letzte Nachricht gesendet ist.
+  \item \textbf{Senden:} Die Mailboxen 4 bis 9 werden reihum verwendet. Eine Mailbox wird
+    erst wieder beschrieben, wenn seine letzte Nachricht gesendet ist.
 \end{itemize}
 
-Die Tiefe des FIFO folgt aus dem Verbindungsaufbau: FOC Studio fragt dabei alle 42 Parameter
-ohne Pause ab. In einer Messung mit dem früheren, kleineren FIFO gingen Anfragen verloren
+Die Tiefe des FIFO folgt aus dem Verbindungsaufbau: FOC Studio fragt dabei alle Parameter
+(damals 42, heute 43) ohne Pause ab. In einer Messung mit dem früheren, kleineren FIFO gingen Anfragen verloren
 (30 bis 32 von 42 beantwortet). Die Ursache lag überwiegend auf der PC-Seite, wo der Adapter
 Rahmen verwarf, wenn schneller geschrieben wurde, als der Bus sie abnahm. Der Adapter wird
 deshalb gedrosselt, und FOC Studio fragt unbeantwortete Parameter erneut an
 (\cref{ch:focstudio}). Auf der Firmwareseite wurde der FIFO auf 15 Plätze vergrößert
-(Objekte 17 bis 31).
+(Mailboxen 17 bis 31).
 
 Nach zu vielen Sendefehlern schaltet sich das \ac{CAN}-Modul ab (Bus-off) und nimmt ohne
-weiteres Zutun nicht wieder am Bus teil. Die Anbindung aktiviert deshalb den automatischen
-Wiederanlauf nach \SI{10}{\milli\second}.
+weiteres Zutun nicht wieder am Bus teil. Das trat beim Einschalten mit erst USB, dann Netzteil auf,
+solange der Transceiver noch nicht versorgt war (\cref{sec:schutz_strom}). Die Anbindung
+schaltet deshalb Auto-Bus-On mit \SI{10}{\milli\second} Wartezeit ein und beendet einen schon
+bestehenden Bus-off einmal beim Start.
 
 % ---------------------------------------------------------------
 \section{Telemetrie und änderbare Parameter}
@@ -253,7 +261,7 @@ Skalierungsfaktor übertragen.
     \toprule
     Takt & Signale & gesetzt in \\
     \midrule
-    \SI{20}{\kilo\hertz} & Phasenströme $i_a$, $i_b$, $i_c$; $i_d$, $i_q$; $u_d$, $u_q$;
+    \SI{20}{\kilo\hertz} & Phasenströme $i_A$, $i_B$, $i_C$; $i_d$, $i_q$; $u_d$, $u_q$;
       elektrischer Winkel & Strom-\ac{ISR} \\
     \SI{2}{\kilo\hertz} & Drehzahl und Drehzahlsollwert; $i_{d,\mathrm{ref}}$,
       $i_{q,\mathrm{ref}}$; Zwischenkreisspannung; Temperatur; Hall-Zustand
@@ -277,13 +285,13 @@ etwa 8000 Rahmen je Sekunde übertragen. Vier Signale brauchen zwei Rahmen und l
 damit mit höchstens etwa \SI{4}{\kilo\hertz} übertragen. FOC Studio muss in diesem Fall
 einen Teiler von mindestens 5 einstellen.
 
-Für die Telemetrie bekam die Bibliothek neue Ausgänge: die $dq$-Ströme aus der
+Für die Telemetrie bekam die Bibliothek neue Ausgänge: die $dq$-Ströme aus dem
 \block{Torque Controller}, die Temperatur der Leistungsstufe und die Zwischenkreisspannung
 vor dem Runden. Im Modell lag sie bisher nur als ganze Zahl in Volt vor. Unterspannungs\-erkennung
 und \texttt{0x110} nutzen weiter den gerundeten Wert. Der Block \block{FOCP} liest außerdem
 den Strom-Sollwert am Ausgang der \block{Speed Control} und speist zugleich deren Eingänge.
-Das ergab eine algebraische Schleife. Ein Verzögerungsglied um einen Takt im gelesenen
-Strom-Sollwert löst sie auf.
+Das ergab eine algebraische Schleife. Ein \block{Unit Delay} im gelesenen Strom-Sollwert
+löst sie auf.
 
 \subsection{Änderbare Parameter}
 
@@ -297,18 +305,20 @@ Wirksam sind:
   \item die Verstärkungen des Stromreglers, für $d$ und $q$ gemeinsam,
   \item die Verstärkungen des Drehzahlreglers,
   \item Ober- und Untergrenze des Strom-Sollwerts,
-  \item die Schwellen der Überstrom- und Überspannungsabschaltung (\cref{ch:schutz}).
+  \item die Schwelle der Überspannungsabschaltung (\cref{sec:schutz_spannung}),
+  \item die Schwelle der Software-Überstromabschaltung; sie liegt als Variable im C-Code
+    (\cref{sec:schutz_strom}).
 \end{itemize}
 
 Die Verstärkungen werden im Modell in Festkomma gerechnet. Ihr Datentyp darf deshalb nicht
 aus dem Startwert abgeleitet werden, sonst passt er nur zu diesem. \skript{foc\_focp\_tunable}
 setzt feste Datentypen mit Reserve nach oben. Die \ac{MIL}-Tests bestanden auch mit der
-geänderten Quantisierung, und der Äquivalenznachweis ergab keine Abweichung.
+geänderten Quantisierung.
 
 Der Befehl \enquote{Standardwerte laden} stellt die in die Firmware übersetzten Werte wieder
 her, nicht die Standardwerte der Protokolltabelle. Dort steht für die Untergrenze des
 Strom-Sollwerts \SI{-5}{\ampere}. Dieser Wert würde ein Bremsen erlauben, dessen Energie ein
-Labornetzteil nicht aufnehmen kann (\cref{ch:schutz}).
+Labornetzteil nicht aufnehmen kann (\cref{sec:schutz_regler}).
 
 Die übrigen Parameter der Protokolltabelle, zum Beispiel Motordaten, haben in der Firmware
 kein Gegenstück und bleiben ohne Wirkung.
@@ -319,11 +329,10 @@ kein Gegenstück und bleiben ohne Wirkung.
 
 \subsection{Symptom und Eingrenzung}
 
-Nach dem Einbau des Parameters \texttt{comm.telem\_f} lief die Firmware nach dem Einschalten
-nicht mehr an: Die Heartbeat-LED blinkte nicht, das Potentiometer wirkte nicht, und FOC
+Nach dem nächsten Flashen lief die Firmware nach dem Einschalten nicht mehr an: Die Heartbeat-LED blinkte nicht, das Potentiometer wirkte nicht, und FOC
 Studio konnte sich nicht verbinden. Build und Laden waren fehlerfrei. Der vorige Stand lief.
 
-Zwischen beiden Ständen lagen drei Änderungen: neue Message-Objekte in der Anbindung, eine
+Zwischen beiden Ständen lagen drei Änderungen: neue Mailboxen in der Anbindung, eine
 Sollwert-Totzone in der Bibliothek und der neue Parameter. Die Ursache wurde durch Flashen
 einzelner Kombinationen eingegrenzt (\cref{tab:ipc_eingrenzung}).
 
@@ -336,7 +345,7 @@ einzelner Kombinationen eingegrenzt (\cref{tab:ipc_eingrenzung}).
     \toprule
     Versuch & Inhalt & Heartbeat-LED \\
     \midrule
-    1 & neues Modell, C-Code mit den alten Message-Objekten & blinkt nicht \\
+    1 & neues Modell, C-Code mit den alten Mailboxen & blinkt nicht \\
     2 & voriger Stand vollständig & blinkt \\
     3 & neuer Stand ohne den Parameter \texttt{comm.telem\_f} & blinkt \\
     \bottomrule
@@ -345,22 +354,24 @@ einzelner Kombinationen eingegrenzt (\cref{tab:ipc_eingrenzung}).
 
 Auslöser war damit der zusätzliche Eintrag in der Parametertabelle. Der Protokollcode hängt
 an keiner Stelle von der Anzahl der Parameter ab. Der Eintrag verschiebt aber die
-Speicheraufteilung um einige Wörter. Das deutete auf einen bereits vorhandenen Fehler hin,
+Speicheraufteilung (\texttt{.const} um 66 Wörter,
+\texttt{.text} und \texttt{.bss} um wenige Wörter). Das deutete auf einen bereits vorhandenen Fehler hin,
 der erst durch die Verschiebung sichtbar wurde.
 
 \subsection{Diagnose über JTAG}
 
 Den Zustand der hängenden CPU sollte das Auslesen des Programmzählers über \ac{JTAG} zeigen.
 Die ersten Lesungen ergaben aber stets den Boot-ROM, also den Zustand direkt nach einem
-Zurücksetzen. Ursache war die Debug-Konfiguration: Eine Initialisierungsdatei von Code
-Composer Studio setzt die CPU beim Verbinden zurück. Der Zustand vor dem Verbinden war so
-nicht beobachtbar. Mit einer Konfiguration ohne diese Datei und einem Skript, das nur liest
-(\skript{ccs\_read\_\allowbreak pc\_\allowbreak noreset.js}), ließ sich die laufende Firmware erstmals ohne
-Zurücksetzen beobachten.
+Reset. Ursache war die Debug-Konfiguration: Die GEL-Datei von Code Composer Studio löst beim
+Verbinden einen Reset der CPU aus. Der Zustand vor dem Verbinden war so nicht beobachtbar.
+Mit einer Konfiguration ohne GEL-Datei und einem Skript, das nur liest
+(\skript{ccs\_read\_\allowbreak pc\_\allowbreak noreset.js}), ließ sich die laufende Firmware
+erstmals ohne Reset beobachten.
 
 Im hängenden Zustand stand der Programmzähler in einer Warteschleife der Funktion
-\texttt{MW\_IPC\_Write}, aufgerufen aus der Strom-\ac{ISR}. Dieser Block der \ac{MA} sendet
-Messwerte an den \ac{CM}-Kern und wartet dazu, bis ein Sperrwort frei ist. Auf dem
+\texttt{MW\_IPC\_Write}, aufgerufen aus der Strom-\ac{ISR}. Die Funktion gehört zu den
+\ac{IPC}-Schreibblöcken der \ac{MA}, die Messwerte an den \ac{CM}-Kern senden; sie wartet,
+bis das Mutex-Flag des Kanals frei ist. Auf dem
 \ac{CM}-Kern läuft in diesem Aufbau aber kein Programm. Die Strom-\ac{ISR} kam aus der
 Schleife nicht mehr heraus, und alle Aufgaben niedrigerer Priorität standen still:
 Drehzahlregelung, \ac{CAN}, Potentiometer und LED.
@@ -378,14 +389,13 @@ der Strom-\ac{ISR} ein Risiko. Schon die \ac{MA} führt als offenen Punkt, dass 
 den \ac{CM}-Kern sendeten, überträgt jetzt \ac{FOCP}. \skript{foc\_remove\_ipc\_cm} ersetzt
 die acht \ac{IPC}-Schreibblöcke in \datei{focLib} und \datei{app\_speed} durch Terminatoren.
 
-Danach ergab der Äquivalenznachweis keine Abweichung, und die \ac{MIL}-Tests bestanden. Die
-vier Compilerwarnungen aus \cref{sec:codegen_build} sind verschwunden, sie hingen alle an
+Die vier Compilerwarnungen aus \cref{sec:codegen_build} sind verschwunden, sie hingen alle an
 den \ac{IPC}-Blöcken. Auf der Hardware lief die Firmware mit dem Parameter
 \texttt{comm.telem\_f} wieder an, und FOC Studio verband sich.
 
-Die Fehlersuche hat zwei Werkzeuge hinterlassen, die auch in den späteren Schritten genutzt
-wurden: die Debug-Konfiguration ohne Zurücksetzen und Skripte, die Programmzähler, Variablen
-und Register der laufenden Firmware lesen, ohne sie zu verändern.
+Die Debug-Konfiguration ohne GEL-Datei und die lesenden \ac{JTAG}-Skripte
+(\skript{ccs\_read\_\allowbreak *\_\allowbreak noreset.js}) wurden später für die Trip- und \ac{CAN}-Diagnose wieder
+genutzt (\cref{sec:schutz_strom}).
 
 % ---------------------------------------------------------------
 \section{Nicht umgesetzt: UART und External Mode}
@@ -396,7 +406,7 @@ direkt im Modell anzuzeigen und Parameter zu ändern. Auf der Platine sollte daf
 Schnittstelle SCI-A über den zweiten Kanal des USB-Bausteins FT2232 genutzt werden, der am
 PC als serieller Port erscheint.
 
-Eine Testfirmware ohne External Mode und ohne PWM (\datei{models/\allowbreak test/\allowbreak foc\_uart\_\allowbreak probe.slx})
+Eine Testfirmware ohne External Mode und ohne \ac{PWM} (\datei{models/\allowbreak test/\allowbreak foc\_uart\_\allowbreak probe.slx})
 sendet dazu alle \SI{10}{\milli\second} einen kurzen Rahmen mit Zähler. Am seriellen Port des
 PCs kam kein einziges Byte an. Variiert wurden:
 

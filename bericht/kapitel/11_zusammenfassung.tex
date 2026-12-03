@@ -2,10 +2,116 @@
 \label{ch:fazit}
 
 \section{Zusammenfassung}
-\offen{Text}
+
+Ausgangspunkt der Arbeit war das Simulink-Modell der \ac{MA}, eine lauffähige Firmware für
+den Frequenzumrichter CarpeDiem. Für eine Weiterverwendung als Framework waren die
+Parameter nicht nachvollziehbar, die Regler arbeiteten nicht wie ausgelegt, und alle
+Komponenten steckten in einem einzigen Modell (\cref{sec:folgerungen}). Die Arbeit hat zuerst
+die Parameter, dann die Aufteilung in eine Bibliothek und zuletzt die Regler bearbeitet und
+den Antrieb anschließend auf der Hardware in Betrieb genommen.
+
+\paragraph{Nachvollziehbare Änderungen.} Änderungen an den Modellen führen Skripte aus, die
+den Zustand vor und nach der Änderung ausgeben (\cref{ch:vorgehen}). Die Parameter
+stehen in lesbaren Konfigurationsdateien mit zwei Profilen: \texttt{legacy\_f2838} gibt die
+Werte der \ac{MA} bitgleich wieder, \texttt{datasheet} enthält die aus dem Datenblatt
+abgeleiteten Werte. Das Altmodell bleibt unverändert als Referenz erhalten.
+
+\paragraph{Bibliothek.} Die acht Komponenten des Altmodells liegen in der Bibliothek
+\texttt{focLib}, das Anwendungsmodell \datei{app\_speed} setzt sich daraus zusammen
+(\cref{ch:bibliothek}). Ein Simulationsvergleich mit dem Profil \texttt{legacy\_f2838}
+ergab für alle Signale keine Abweichung zum Altmodell. Dieser Vergleich wurde nach jeder
+späteren Änderung wiederholt.
+
+\paragraph{Regler.} Strom- und Drehzahlregler wurden neu ausgelegt und in den Reglerblöcken
+korrigiert (\cref{ch:regler}). Die Ursache eines Grenzzyklus in der Simulation war die
+fehlende Vorzeichenumkehr der Strommessung im Streckenmodell. Mit korrigierter Messkette
+(Stand P1b.1) folgen Strom und Drehzahl in der Simulation den Sollwerten wie ausgelegt. Auf
+der Hardware erreicht der Drehzahlregler im Bereich von 500 bis \SI{2500}{\per\minute} den
+Sollwert im Mittel auf \SI{0,1}{\per\minute} genau.
+
+\paragraph{Verifikation.} Die vier \ac{MIL}-Tests der \ac{MA} wurden auf die Bibliothek
+übertragen und bestehen (\cref{ch:verifikation}). In Test SW\_ANF\_05 wurden nach
+den Reglerkorrekturen die Prüfung (Einschwingzeit, Toleranz \num{0,03}) und die Baseline
+angepasst.
+
+\paragraph{Codegenerierung.} Aus \datei{app\_speed} wird Code ohne Compiler-Warnungen
+erzeugt, der \SI{13,2}{\percent} des Flash belegt (\cref{ch:codegen}). Build und Flash
+laufen über Skripte, die ein unbeabsichtigtes Laden auf die Hardware verhindern. Am
+Oszilloskop wurden \ac{PWM}-Frequenz und Gate-Signale nachgemessen.
+
+\paragraph{Kommunikation.} Über \ac{CAN} und das Protokoll \ac{FOCP} lässt sich der Antrieb
+vom PC aus bedienen, parametrieren und mit \SI{20}{\kilo\hertz} Basistakt beobachten
+(\cref{ch:kommunikation}). Die Protokollbibliothek ist C-Code, der unverändert in Firmware
+und PC-Software läuft. Ein Hängenbleiben der Firmware ließ sich über \ac{JTAG} auf
+eine Warteschleife in den \ac{IPC}-Schreibblöcken zum nicht programmierten \ac{CM}-Kern
+zurückführen; die Blöcke wurden entfernt.
+
+\paragraph{Schutzfunktionen.} Ergänzt wurden Grenzen und Rücksetzungen der Regler,
+eine Eingangsqualifikation der Hall-Signale, eine dritte Strommessung mit Plausibilitätsprüfung,
+eine Überspannungsabschaltung und ein Überstromschutz in Hardware und Software
+(\cref{ch:schutz}). Bis auf die Stromsumme wurden alle Abschaltungen auf der Hardware ausgelöst,
+die Überspannung allerdings nur bei stehendem Motor. In Dauerläufen von je \SI{10}{\minute} bei 1000 und \SI{2000}{\per\minute} traten
+keine Drehzahlsprünge durch gestörte Hall-Signale mehr auf.
+
+\paragraph{FOC Studio.} Die PC-Software bietet Bedienung, Parameter, Scope und
+Ereignisliste in zwei Bedienebenen, auf Deutsch und Englisch, und wird als Windows-Setup
+und ZIP-Archiv gepackt (\cref{ch:focstudio}). Ein virtueller Antrieb mit demselben
+Protokollcode ermöglicht Tests und Vorführungen ohne Aufbau.
+
+Von den Zielen aus \cref{ch:einleitung} sind damit die wiederverwendbare Bibliothek, die
+Übertragung der modellbasierten Tests auf die Bibliothek (ergänzt um Äquivalenzvergleich und
+Konfigurationstest) und die Bedienoberfläche über \ac{CAN} umgesetzt. Die Motorparameter
+stehen in einer eigenen Konfigurationsdatei; geprüft ist das bisher nur mit dem einen
+vorhandenen Motor. Der Stand zum Abschluss ist im Repository mit dem Tag
+\texttt{Abschluss} markiert.
 
 \section{Offene Punkte}
-% A3 dritter Phasenstrom, A4 Überstrom in Hardware (CMPSS/Trip-Zone),
-% A5 HAL, A6 Bus-Objekte, A7 Supervisor in Stateflow, A8 UART/External Mode,
-% Motoridentifikation (B3)
-\offen{Text}
+
+Die folgenden Punkte sind offen, geordnet nach ihrer Bedeutung für einen sicheren Betrieb.
+
+\paragraph{Sicherheit und Messung.}
+\begin{itemize}
+  \item \textbf{Überstrom:} Ob der Komparator tatsächlich $i_B$ vergleicht, ist nicht
+    geklärt (\cref{sec:schutz_strom}). Dazu gehören eine Messung an ISENB, die Zuordnung
+    der Steckerpins zu den \ac{ADC}-Eingängen \hwteil{Steuerplatine} und das Auslesen der
+    Eingangsauswahl des Komparators.
+  \item \textbf{Bremsen:} Ohne Bremschopper oder rückspeisefähige Versorgung muss
+    $i_{q,\min} = 0$ bleiben \hwteil{Hardware-Review}. Die Überspannungsabschaltung mit
+    \SI{0,2}{\second} Abtastzeit ist kein Ersatz.
+  \item \textbf{Last:} Alle Messungen erfolgten ohne Last und mit $i_{q,\max} =
+    \SI{5,6}{\ampere}$. Vor einem Betrieb mit Last sind die Grenzwerte für Strom,
+    Stromsumme und Temperatur zu prüfen.
+  \item \textbf{Kleinere Lücken:} Auslösung der Stromsumme mit abgesenkter Grenze,
+    Hysterese der Unterspannung, Messung von Stack und Laufzeit der Strom-\ac{ISR}.
+\end{itemize}
+
+\paragraph{Regelung.}
+\begin{itemize}
+  \item \textbf{Überschwingen:} Back-Calculation statt Clamping im Drehzahlregler oder eine
+    Sollwertrampe, um das Überschwingen nach Beschleunigung an der Stromgrenze zu verringern
+    (\cref{sec:regler_hw}).
+  \item \textbf{Drehzahlmessung} unter etwa \SI{300}{\per\minute}, wo der Messwert auf null
+    springt.
+  \item \textbf{Weitere Betriebsarten:} Lageregelung und sensorloser Betrieb sind im
+    Protokoll und im virtuellen Antrieb vorgesehen, aber nicht in der Firmware. Ebenso
+    fehlen die Kalibrierbefehle, die Motoridentifikation und das Speichern der Parameter im
+    nichtflüchtigen Speicher.
+\end{itemize}
+
+\paragraph{Struktur des Frameworks.}
+\begin{itemize}
+  \item \textbf{Hardware-Abstraktion:} Die Zugriffe auf die Peripherie stecken noch in den
+    Komponenten. Für eine Simulation ohne Zielhardware und für andere Platinen sollten sie
+    in eine eigene Schicht mit Varianten herausgelöst werden.
+  \item \textbf{Bus-Objekte} für Mess-, Soll- und Statussignale statt einzelner Leitungen.
+  \item \textbf{Zustandsautomat:} Ein Supervisor in Stateflow (Initialisierung,
+    Offsetkalibrierung, Bereit, Betrieb, Fehler) könnte die verteilte Freemode-Logik
+    ablösen. Ein Teil dieser Logik liegt heute im C-Code der \ac{FOCP}-Anbindung.
+  \item \textbf{Serielle Schnittstelle und External Mode:} Mit den Testmodellen kommt am PC
+    kein Byte an (\cref{sec:kom_uart}). Im erzeugten Code wurde kein Fehler gefunden; zu
+    prüfen ist die Strecke zwischen Controller und USB-Baustein \hwteil{USB-Schnittstelle}.
+\end{itemize}
+
+\paragraph{PC-Software.} Offen sind die Code-Signatur und ein Probelauf des Setups, die
+Übersetzung der Signaleinheiten, ein Test des PCAN-Transports an Hardware und ein Build unter
+Linux.

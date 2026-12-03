@@ -11,15 +11,191 @@
 
 \chapter{Übersicht der Werkzeugskripte}
 \label{app:skripte}
-% Tabelle matlab/tools/*.m: Skript, Zweck, Schritt/Commit
-\offen{Tabelle}
+
+\Cref{tab:skripte} listet die 50 Skripte in \datei{matlab/\allowbreak tools/}, nach Aufgabe
+gruppiert. Skripte, die ein Modell ändern, geben den Zustand vor und nach der Änderung aus
+(\cref{sec:skripte}).
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{50mm}>{\raggedright\arraybackslash}p{75mm}l@{}}
+  \caption{Werkzeugskripte in \datei{matlab/tools/}}\label{tab:skripte}\\
+  \toprule
+  Skript & Zweck & Abschnitt \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Skript & Zweck & Abschnitt \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \multicolumn{3}{@{}l}{\textit{Konfiguration, Bibliothek und Äquivalenz}} \\
+  \skript{foc\_\allowbreak build\_\allowbreak library} & Altmodell in Bibliothek und Anwendungsmodell überführen (P1a) & \cref{sec:p1a} \\
+  \skript{foc\_\allowbreak check\_\allowbreak equivalence} & zwei Modelle per Simulation vergleichen & \cref{sec:aequivalenz} \\
+  \skript{foc\_\allowbreak equivalence\_\allowbreak p1a} & \datei{app\_speed} gegen Altmodell mit den Reglern von P1a, ohne zu speichern & \cref{sec:aequivalenz} \\
+  \skript{foc\_\allowbreak compare\_\allowbreak profiles} & Felder zweier Konfigurationsprofile gegenüberstellen & \cref{sec:profile} \\
+  \skript{foc\_\allowbreak enable\_\allowbreak logging} & Signale für die Simulationsläufe zum Aufzeichnen markieren & \cref{sec:p1b} \\
+  \addlinespace
+  \multicolumn{3}{@{}l}{\textit{Regler}} \\
+  \skript{foc\_\allowbreak apply\_\allowbreak fixes} & Korrekturen an Strom- und Drehzahlregler (P1b), einzeln schaltbar & \cref{sec:p1b} \\
+  \skript{foc\_\allowbreak fix\_\allowbreak sim\_\allowbreak sensor} & Polarität der Strommessung im Streckenmodell & \cref{sec:p1b1} \\
+  \skript{foc\_\allowbreak run\_\allowbreak p1b} & Simulationsläufe A/B/C mit Kennzahlen & \cref{sec:p1b} \\
+  \skript{foc\_\allowbreak param\_\allowbreak brake\_\allowbreak limit} & Untergrenze des Drehzahlreglers als Parameter & \cref{sec:schutz_regler} \\
+  \skript{foc\_\allowbreak param\_\allowbreak speed\_\allowbreak upper} & Obergrenze des Drehzahlreglers als Parameter & \cref{sec:schutz_regler} \\
+  \skript{foc\_\allowbreak speed\_\allowbreak pi\_\allowbreak reset} & Integralanteil des Drehzahlreglers im Freemode zurücksetzen & \cref{sec:schutz_regler} \\
+  \skript{foc\_\allowbreak current\_\allowbreak pi\_\allowbreak reset} & Integralanteile der Stromregler im Freemode zurücksetzen & \cref{sec:schutz_regler} \\
+  \skript{foc\_\allowbreak speed\_\allowbreak ref\_\allowbreak deadband} & Integralanteil des Drehzahlreglers bei Sollwert nahe null zurücksetzen & \cref{sec:schutz_regler} \\
+  \addlinespace
+  \multicolumn{3}{@{}l}{\textit{MIL-Tests}} \\
+  \skript{foc\_\allowbreak build\_\allowbreak harnesses} & Testumgebungen der \ac{MA} auf die Bibliothek übertragen & \cref{sec:mil_uebertragung} \\
+  \skript{foc\_\allowbreak build\_\allowbreak mil\_\allowbreak tests} & Testdatei mit neuen Baselines anlegen & \cref{sec:mil_uebertragung} \\
+  \skript{foc\_\allowbreak run\_\allowbreak mil\_\allowbreak tests} & Testdatei ausführen und Ergebnis zusammenfassen & \cref{sec:mil_ergebnisse} \\
+  \skript{foc\_\allowbreak adjust\_\allowbreak speed\_\allowbreak assessment} & SW\_ANF\_05: Vorzeichenprüfung erst nach Einschwingzeit & \cref{sec:mil_baselines} \\
+  \skript{foc\_\allowbreak speed\_\allowbreak assessment\_\allowbreak tol} & SW\_ANF\_05: Toleranz für $i_{q,\mathrm{ref}} \le 0$ & \cref{sec:mil_baselines} \\
+  \skript{foc\_\allowbreak recapture\_\allowbreak baseline} & Baseline eines Testfalls neu aufnehmen & \cref{sec:mil_baselines} \\
+  \skript{foc\_\allowbreak plot\_\allowbreak baseline\_\allowbreak diff} & Testfall ausführen und gegen die Baseline plotten & \cref{sec:mil_baselines} \\
+  \skript{foc\_\allowbreak test\_\allowbreak protection} & Simulationstest der Überspannungsabschaltung & \cref{sec:schutz_spannung} \\
+  \addlinespace
+  \multicolumn{3}{@{}l}{\textit{Zielkonfiguration, Build und Flash}} \\
+  \skript{foc\_\allowbreak codegen} & Code erzeugen und übersetzen, ohne Laden & \cref{sec:codegen_build} \\
+  \skript{foc\_\allowbreak flash} & bauen und über \ac{JTAG} in den Flash laden & \cref{sec:codegen_ablauf} \\
+  \skript{foc\_\allowbreak build\_\allowbreak action} & Build action des Anwendungsmodells dauerhaft setzen & \cref{sec:codegen_ablauf} \\
+  \skript{foc\_\allowbreak clean\_\allowbreak custom\_\allowbreak deps} & Abhängigkeits- und Objektdateien der \ac{FOCP}-Quellen vor dem Build löschen & \cref{sec:kom_focp} \\
+  \skript{foc\_\allowbreak clock\_\allowbreak ext25} & Takt aus dem externen \SI{25}{\mega\hertz}-Oszillator & \cref{sec:codegen_takt} \\
+  \skript{foc\_\allowbreak probe\_\allowbreak clock} & Takt eines Testmodells setzen & \cref{sec:codegen_takt} \\
+  \skript{foc\_\allowbreak device\_\allowbreak f28386d} & Bausteintyp auf den bestückten F28386D stellen & \cref{sec:codegen_takt} \\
+  \skript{foc\_\allowbreak remove\_\allowbreak ipc\_\allowbreak cm} & \ac{IPC}-Schreibblöcke zum \ac{CM}-Kern entfernen & \cref{sec:kom_ipc} \\
+  \addlinespace
+  \multicolumn{3}{@{}l}{\textit{Kommunikation}} \\
+  \skript{foc\_\allowbreak can\_\allowbreak mailboxes} & Botschaften \texttt{0x110} und \texttt{0x111} auf getrennte Mailboxen & \cref{sec:kom_can} \\
+  \skript{foc\_\allowbreak add\_\allowbreak focp} & \ac{FOCP} in das Anwendungsmodell einbauen & \cref{sec:kom_focp} \\
+  \skript{foc\_\allowbreak focp\_\allowbreak telemetry} & Telemetrie: Zwischenkreisspannung, $i_d$/$i_q$, Hall-Zustand & \cref{sec:kom_telem} \\
+  \skript{foc\_\allowbreak focp\_\allowbreak udc\_\allowbreak temp} & Zwischenkreisspannung fein und Temperatur melden & \cref{sec:kom_telem} \\
+  \skript{foc\_\allowbreak focp\_\allowbreak isr\_\allowbreak telemetry} & Telemetrie in der Strom-\ac{ISR} abtasten & \cref{sec:kom_telem} \\
+  \skript{foc\_\allowbreak focp\_\allowbreak tunable} & Reglerwerte und $i_q$-Grenzen aus FOC Studio wirksam machen & \cref{sec:kom_telem} \\
+  \skript{foc\_\allowbreak tunable\_\allowbreak params} & änderbare Parameter als globale Variablen exportieren & \cref{sec:kom_telem} \\
+  \skript{foc\_\allowbreak focp\_\allowbreak speedmode} & Drehzahlbereich im \ac{FOCP}-Betrieb von der Firmware wählen lassen & \cref{sec:kom_focp} \\
+  \skript{foc\_\allowbreak build\_\allowbreak can\_\allowbreak probe} & Testmodell für den \ac{CAN}-Grundtest & \cref{sec:kom_can} \\
+  \skript{foc\_\allowbreak build\_\allowbreak gpio\_\allowbreak can\_\allowbreak probe} & Prüfung des \ac{CAN}-Pfads ohne \ac{CAN}-Controller & \cref{sec:kom_can} \\
+  \skript{foc\_\allowbreak build\_\allowbreak uart\_\allowbreak probe} & Testmodell für den UART-Grundtest & \cref{sec:kom_uart} \\
+  \skript{foc\_\allowbreak build\_\allowbreak extmode\_\allowbreak probe} & Testmodell für External Mode & \cref{sec:kom_uart} \\
+  \skript{foc\_\allowbreak run\_\allowbreak extmode\_\allowbreak probe} & External-Mode-Test auf der Hardware & \cref{sec:kom_uart} \\
+  \addlinespace
+  \multicolumn{3}{@{}l}{\textit{Schutzfunktionen und Messung}} \\
+  \skript{foc\_\allowbreak hall\_\allowbreak qualification} & Eingangsqualifikation der Hall-Eingänge & \cref{sec:schutz_erfassung} \\
+  \skript{foc\_\allowbreak adc\_\allowbreak acquisition} & Abtastfenster der \ac{ADC} & \cref{sec:schutz_erfassung} \\
+  \skript{foc\_\allowbreak third\_\allowbreak current} & dritten Phasenstrom einlesen, Plausibilität & \cref{sec:schutz_erfassung} \\
+  \skript{foc\_\allowbreak overvoltage} & Überspannungsabschaltung & \cref{sec:schutz_spannung} \\
+  \skript{foc\_\allowbreak overcurrent\_\allowbreak trip} & Überstromabschaltung über Komparator und Trip-Zone & \cref{sec:schutz_strom} \\
+  \skript{foc\_\allowbreak prep\_\allowbreak trip\_\allowbreak test} & Testvariante mit abgesenkter Komparatorschwelle (nur im Speicher) & \cref{sec:schutz_strom} \\
+  \skript{foc\_\allowbreak eval\_\allowbreak scope\_\allowbreak csv} & CSV aus FOC Studio auswerten (Sprünge, Hall-Folge, Rauschen, Spektrum) & \cref{sec:schutz_erfassung} \\
+  \skript{foc\_\allowbreak eval\_\allowbreak steps} & Sollwertsprünge aus einer Aufzeichnung auswerten & \cref{sec:regler_hw} \\
+\end{longtable}
+}
 
 \chapter{Änderungsverlauf}
 \label{app:verlauf}
-% Tags P1a, P1b, P1b.1 und wichtige Commits mit Kurzbeschreibung
-\offen{Tabelle}
+
+Der Stand des Repositorys ist mit Git versioniert (\cref{sec:git}). \Cref{tab:verlauf}
+nennt die Tags und die wichtigsten Schritte. Jeder Stand lässt sich mit \texttt{git checkout} und der
+Kennung wiederherstellen.
+
+{\small
+\begin{longtable}{@{}lll>{\raggedright\arraybackslash}p{88mm}@{}}
+  \caption{Tags und wichtige Commits}\label{tab:verlauf}\\
+  \toprule
+  Datum & Commit & Tag & Inhalt \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Datum & Commit & Tag & Inhalt \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  2026-11-03 & \texttt{365f7d0} & \texttt{P1a} & Bibliothek \texttt{focLib} und
+    \datei{app\_speed} ohne Reglerkorrekturen \\
+  2026-11-03 & \texttt{bd15464} & \texttt{P1b} & Reglerkorrekturen (Simulation) \\
+  2026-11-03 & \texttt{b451115} & \texttt{P1b.1} & Reglerkorrekturen mit korrigierter
+    Messkette \\
+  2026-11-03 & \texttt{6f5006d} & & \ac{MIL}-Tests der \ac{MA} auf der Bibliothek \\
+  2026-11-03 & \texttt{24d5f90} & & Codegenerierung von \datei{app\_speed} ohne Fehler \\
+  2026-11-03 & \texttt{6fb3c62} & & Takt aus dem externen Oszillator \\
+  2026-11-03 & \texttt{0340c75} & & Grenze des Bremsstroms, Reset im Freemode \\
+  2026-11-04 & \texttt{761d8d2} & & \ac{CAN}-Botschaften von \datei{app\_speed} fehlerfrei \\
+  2026-11-04 & \texttt{881ecfb} & & Motor dreht zum ersten Mal (Profil \texttt{datasheet}) \\
+  2026-11-05 & \texttt{a533225} & & \ac{FOCP} in \datei{app\_speed} \\
+  2026-11-05 & \texttt{01bba9a} & & Stromregler-Reset auf der Hardware nachgewiesen \\
+  2026-11-05 & \texttt{d006b47} & & \ac{IPC}-Schreibblöcke entfernt (Firmware hing in der
+    Strom-\ac{ISR}) \\
+  2026-11-05 & \texttt{adc8175} & & Telemetrie mit \SI{20}{\kilo\hertz}, Reglerwerte aus FOC
+    Studio \\
+  2026-11-10 & \texttt{7db4539} & & Eingangsqualifikation der Hall-Signale \\
+  2026-11-10 & \texttt{453618c} & & Abtastfenster der \ac{ADC} \\
+  2026-11-20 & \texttt{60dd7e0} & & Überspannungsabschaltung \\
+  2026-11-20 & \texttt{73bff21} & & Überstromschutz in Hardware und Software \\
+  2026-11-20 & \texttt{9192bfe} & & dritter Phasenstrom und Stromsumme \\
+  2026-11-20 & \texttt{31131a0} & & Freemode bis zum Scharfschalten und während eines Trips \\
+  2026-11-24 & \texttt{51d0544} & & Drehzahlstufe im \ac{FOCP}-Betrieb von der Firmware
+    gewählt (vorher Sollwert \SI{2000}{\per\minute} auf \SI{1333}{\per\minute} begrenzt) \\
+  2026-11-24 & \texttt{641645a} & & Dauerlauf \SI{2000}{\per\minute} ohne Hall-Aussetzer \\
+  2026-12-01 & \texttt{5e4a707} & & Ereignismeldungen der Firmware für FOC Studio \\
+  2026-12-01 & \texttt{1c3490e} & & Ereignisliste an der Hardware nachgewiesen \\
+  2026-12-01 & \texttt{6bee205} & \texttt{Abschluss} & Firmware und Werkzeuge wie geflasht
+    und vermessen \\
+\end{longtable}
+}
 
 \chapter{Konfigurationsparameter}
 \label{app:parameter}
-% Auszug foc_config: ctrl_limits, PU-Basis, Messkette, Profile im Vergleich
-\offen{Tabelle}
+
+\Cref{tab:param_limits} stellt die Grenzen und Schalter der Struktur
+\texttt{ctrl\_limits} in beiden Profilen gegenüber, \cref{tab:param_board} die Einstellungen
+der Platine, die in dieser Arbeit hinzukamen. Die übrigen Unterschiede der Profile zeigt
+\cref{tab:profile}.
+
+\begin{table}[H]
+  \centering
+  \caption{Grenzen und Schalter in \texttt{ctrl\_limits} (\datei{config/foc\_config.m})}
+  \label{tab:param_limits}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
+    \toprule
+    Parameter & Bedeutung & \texttt{legacy\_f2838} & \texttt{datasheet} \\
+    \midrule
+    \texttt{Iq\_min} & Untergrenze Drehzahlregler (\ac{PU}) & \num{-0,5} & 0 \\
+    \texttt{Iq\_max} & Obergrenze Drehzahlregler (\ac{PU}) & 1 & \num{0,1} \\
+    \texttt{reset\_I\_freemode} & Reset Drehzahlregler im Freemode & 0 & 1 \\
+    \texttt{reset\_I\_cur\_freemode} & Reset Stromregler im Freemode & 0 & 1 \\
+    \texttt{N\_ref\_min} & Sollwert-Totzone (\ac{PU}) & 0 & \num{0,005} \\
+    \texttt{ov\_enable} & Überspannungsabschaltung aktiv & 0 & 1 \\
+    \texttt{Udc\_max} & Überspannungsschwelle & \SI{30}{\volt} & \SI{30}{\volt} \\
+    \texttt{Udc\_hyst} & Hysterese Überspannung & \SI{1}{\volt} & \SI{1}{\volt} \\
+    \texttt{I\_trip} & Überstromschwelle je Phase & \SI{15}{\ampere} & \SI{15}{\ampere} \\
+    \texttt{I\_sum\_max} & Grenze der Stromsumme (0 = aus) & \SI{3}{\ampere} & \SI{3}{\ampere} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Die Schwellen für Überspannung, Überstrom und Stromsumme sind in beiden Profilen gleich
+gesetzt. Im Profil \texttt{legacy\_f2838} wirken sie trotzdem nicht auf den
+Äquivalenznachweis: Die Überspannung ist über \texttt{ov\_enable} abgeschaltet, und
+Überstrom und Stromsumme werden im C-Code ausgewertet, der in der Simulation nicht läuft.
+
+\begin{table}[H]
+  \centering
+  \caption{Ergänzte Einstellungen der Platine
+    (\datei{config/foc\_cfg\_board\_carpediem.m})}
+  \label{tab:param_board}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+    \toprule
+    Parameter & Bedeutung & Wert \\
+    \midrule
+    \texttt{hall\_qual\_samples} & Abtastungen der Hall-Eingangsqualifikation & 6 \\
+    \texttt{hall\_qual\_prd} & Teiler der Abtastperiode (10 entspricht \SI{100}{\nano\second}) & 10 \\
+    \texttt{adc\_acq\_cur\_ns} & Abtastfenster der Phasenströme & \SI{300}{\nano\second} \\
+    \texttt{adc\_acq\_slow\_ns} & Abtastfenster der langsamen Kanäle & \SI{1000}{\nano\second} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
