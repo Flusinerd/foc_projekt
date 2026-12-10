@@ -4,9 +4,9 @@
 Der Äquivalenznachweis in \cref{sec:aequivalenz} zeigt, dass sich die Bibliothek wie das
 Altmodell verhält. Er gilt aber nur für den Stand P1a und nur im Vergleich mit dem Altmodell.
 Für alle späteren Änderungen braucht es Tests, die die Anforderungen an einzelne Komponenten
-direkt prüfen. Dafür werden die vier \ac{MIL}-Tests der \ac{MA} auf die Bibliothek übertragen
-(\cref{sec:mil_uebertragung}). Nach der Reglerkorrektur hat einer der Tests ein Verhalten
-beanstandet, das für einen \ac{PI}-Regler richtig ist. Wie die Prüfung angepasst wurde und wie
+direkt prüfen. Dafür wurden die vier \ac{MIL}-Tests der \ac{MA} auf die Bibliothek übertragen
+(\cref{sec:mil_uebertragung}). Nach der Reglerkorrektur beanstandete einer der Tests ein
+Verhalten, das bei einem \ac{PI}-Regler zu erwarten ist. Wie die Prüfung angepasst wurde und wie
 die Baselines gepflegt werden, beschreibt \cref{sec:mil_baselines}. \Cref{sec:mil_ergebnisse}
 fasst die Ergebnisse über alle Stände zusammen.
 
@@ -55,7 +55,7 @@ Test Manager die geloggten Ausgänge mit einer gespeicherten Referenz. In der Te
 Testfalls. Laut Namen deckt der Freemode-Test drei Anforderungen ab (SW\_ANF\_01, 07 und 08).
 
 Als Referenz wurde die Original-Testdatei gegen das Altmodell ausgeführt. Alle vier Tests
-bestehen, und jede \texttt{verify}-Anweisung wird mindestens einmal aktiv. Altmodell und
+bestanden, und jede \texttt{verify}-Anweisung wurde mindestens einmal aktiv. Altmodell und
 Testdatei wurden dabei nicht gespeichert. Die SHA-256-Prüfsummen beider Dateien sind vorher
 und nachher gleich.
 
@@ -66,8 +66,8 @@ und nachher gleich.
 \subsection{Vorgehen}
 
 Beim Aufbau der Bibliothek werden die Harnesses aus der Modellkopie entfernt
-(\cref{sec:p1a}). Sie werden deshalb auf den gleichnamigen Blöcken der Bibliothek neu
-angelegt. Das übernehmen zwei Skripte:
+(\cref{sec:p1a}). Sie wurden auf den gleichnamigen Blöcken der Bibliothek neu
+angelegt, und zwar mit zwei Skripten:
 
 \begin{itemize}
   \item \skript{foc\_build\_harnesses} lädt das Altmodell, ohne es zu speichern,
@@ -83,8 +83,8 @@ angelegt. Das übernehmen zwei Skripte:
 
 \skript{foc\_run\_mil\_tests} führt die Testdatei aus und schreibt für jeden Testfall das
 Ergebnis jeder \texttt{verify}-Anweisung (bestanden, fehlgeschlagen, nicht aktiv) in
-\datei{reports/06\_MIL\_Ergebnis.csv}. Die Kategorie \enquote{nicht aktiv} ist wichtig: Eine
-Prüfung, deren Bedingung nie eintritt, schlägt nicht fehl, prüft aber auch nichts.
+\datei{reports/06\_MIL\_Ergebnis.csv}. Die Kategorie \enquote{nicht aktiv} ist wichtig, weil
+eine Prüfung, deren Bedingung nie eintritt, zwar nicht fehlschlägt, aber auch nichts prüft.
 
 \subsection{Übertragungsfehler}
 
@@ -129,7 +129,7 @@ Harness (\cref{tab:mil_uebertragung}). Alle wurden im Skript behoben.
 
 Die Übertragung gilt als korrekt, wenn die neuen Harnesses unter den Bedingungen der \ac{MA}
 genauso bestehen wie die alten. Dazu wurden sie mit dem Profil \texttt{legacy\_f2838} und
-den unkorrigierten Reglern des Stands P1a simuliert. Alle vier Tests bestehen.
+den unkorrigierten Reglern des Stands P1a simuliert. Alle vier Tests bestanden.
 
 % ---------------------------------------------------------------
 \section{Neue Baselines und Toleranzen}
@@ -163,28 +163,23 @@ Sollwertsprung von 1 auf 0 bei $t = \SI{2}{\second}$.
 
 Während der Beschleunigung steht der korrigierte Regler an der oberen Grenze, sein
 Integralanteil ist aufgeladen. Nach dem Sprung bleibt $i_{q,\mathrm{ref}}$ deshalb etwa
-\SI{0,3}{\second} positiv, bis der Integralanteil abgebaut ist. Das ist richtiges Verhalten
-eines \ac{PI}-Reglers. Die Prüfung \enquote{Regelabweichung $\le 0 \Rightarrow
-i_{q,\mathrm{ref}} \le 0$} gilt nur für einen reinen P-Regler. Im Stand P1a wirkt der
-Integralanteil praktisch nicht (Befund B1), deshalb bestand der Test in der \ac{MA}.
+\SI{0,3}{\second} positiv, bis der Integralanteil abgebaut ist; bei einem \ac{PI}-Regler ist
+das zu erwarten. Die Prüfung \enquote{Regelabweichung $\le 0 \Rightarrow
+i_{q,\mathrm{ref}} \le 0$} setzt dagegen einen reinen P-Regler voraus. In der \ac{MA} bestand
+der Test nur, weil der Integralanteil im Stand P1a praktisch nicht wirkt (Befund B1).
 Die ursprüngliche Erwartung, der Test prüfe nur Vorzeichen und Begrenzung und bestehe deshalb
 auch nach der Korrektur, traf damit nicht zu.
 
-Der Regler wurde nicht verändert, denn er verhält sich richtig. Angepasst werden musste die
-Prüfung. Zur Wahl standen drei Möglichkeiten:
-
-\begin{enumerate}
-  \item \textbf{Nur Begrenzung und Freemode prüfen:} Die Vorzeichenprüfung entfällt. Ein
-    Vorzeichenfehler im Drehzahlregler würde dann nicht mehr erkannt. Gerade solche Fehler
-    sind in diesem Projekt aufgetreten: Der Grenzzyklus in P1b ging auf ein falsches
-    Vorzeichen in der Messkette zurück (\cref{sec:grenzzyklus}).
-  \item \textbf{Vorzeichen erst nach einer Einschwingzeit prüfen:} Die Prüfung bleibt
-    erhalten. Ausgenommen ist nur das kurze Zeitfenster, in dem der Integralanteil nach einem
-    Sprung noch abgebaut wird.
-  \item \textbf{Fehlschlag als bekannte Abweichung führen:} Der Test wäre in jedem Stand rot.
-    Ein neuer Fehler in derselben Testdatei fiele dann nicht mehr auf, und der Test verlöre
-    seinen Wert als Regressionstest.
-\end{enumerate}
+Der Regler wurde deshalb nicht verändert; angepasst werden musste die Prüfung. Dafür gab es
+drei Möglichkeiten. Die erste wäre, nur Begrenzung und Freemode zu prüfen und die
+Vorzeichenprüfung entfallen zu lassen. Ein Vorzeichenfehler im Drehzahlregler würde dann nicht
+mehr erkannt, und gerade solche Fehler sind in diesem Projekt aufgetreten: Der Grenzzyklus in
+P1b ging auf ein falsches Vorzeichen in der Messkette zurück (\cref{sec:grenzzyklus}). Die
+zweite ist, das Vorzeichen erst nach einer Einschwingzeit zu prüfen. Die Prüfung bleibt dann
+erhalten, ausgenommen ist nur das kurze Zeitfenster, in dem der Integralanteil nach einem
+Sprung noch abgebaut wird. Die dritte wäre, den Fehlschlag als bekannte Abweichung zu führen.
+Der Test wäre dann in jedem Stand rot, ein neuer Fehler in derselben Testdatei fiele nicht
+mehr auf, und der Test verlöre seinen Wert als Regressionstest.
 
 Gewählt wurde die zweite Möglichkeit. Nur sie hält an der Absicht der Anforderung fest, dass
 der Regler auf Dauer in die richtige Richtung stellt, und der Test besteht trotzdem in jedem
@@ -199,30 +194,25 @@ Die Mindestdauer ist aus der Auslegung abgeleitet, nicht an das Testergebnis ang
 \SI{0,5}{\second} entsprechen etwa $4\,T_n$ des Drehzahlreglers
 ($T_n = \SI{127}{\milli\second}$, \cref{tab:auslegung}) und der Einschwingzeit aus
 \cref{sec:p1b1}. Sie liegt etwa \SI{0,2}{\second} über den rund \SI{0,3}{\second}, die
-$i_{q,\mathrm{ref}}$ im Test nach dem Sprung im alten Vorzeichen bleibt. Der Preis ist, dass
-ein falsches Vorzeichen, das kürzer als \SI{0,5}{\second} ansteht, nicht erkannt wird. Damit
-die Prüfung nicht ins Leere läuft, wurde kontrolliert, dass jede \texttt{verify}-Anweisung im
-Testverlauf weiterhin aktiv wird (\cref{sec:mil_ergebnisse}). Die Begrenzungen und die
-Freemode-Prüfungen bleiben unverändert.
+$i_{q,\mathrm{ref}}$ im Test nach dem Sprung im alten Vorzeichen bleibt. Ein falsches
+Vorzeichen, das kürzer als \SI{0,5}{\second} ansteht, bleibt dadurch unerkannt; das wird
+bewusst in Kauf genommen. Damit die Prüfung nicht ins Leere läuft, wurde kontrolliert, dass
+jede \texttt{verify}-Anweisung im Testverlauf weiterhin aktiv wird
+(\cref{sec:mil_ergebnisse}). Die Begrenzungen und die Freemode-Prüfungen blieben unverändert.
 
 \subsection{Neue Baselines}
 
 Die Baselines der \ac{MA} wurden nicht übernommen. Sie bilden das unkorrigierte
 Reglerverhalten ab, und der Test SW\_ANF\_05 hätte gegen sie in jedem korrigierten Stand
 versagt. Stattdessen nimmt \skript{foc\_build\_mil\_tests} die Baselines im Stand P1b.1 mit
-dem Profil \texttt{datasheet} neu auf und legt sie unter \datei{tests/baselines/} ab. Ab dann
-hat die Baseline eine andere Aufgabe als die \texttt{verify}-Prüfungen:
+dem Profil \texttt{datasheet} neu auf und legt sie unter \datei{tests/baselines/} ab. Von da
+an hatten Baseline und \texttt{verify}-Prüfungen verschiedene Aufgaben. Die
+\texttt{verify}-Prüfungen bilden die Anforderung ab und sollen in jedem Stand bestehen. Die
+Baseline hält dagegen das Verhalten eines geprüften Stands fest und meldet jede Änderung am
+Ausgang, auch eine gewollte; sie ist ein Regressionstest und kein Nachweis der Anforderung.
 
-\begin{itemize}
-  \item Die \texttt{verify}-Prüfungen bilden die Anforderung ab. Sie sollen in jedem
-    Stand bestehen.
-  \item Die Baseline hält das Verhalten eines geprüften Stands fest. Sie meldet jede
-    Änderung am Ausgang, auch eine gewollte. Sie ist damit ein Regressionstest und kein
-    Nachweis der Anforderung.
-\end{itemize}
-
-Daraus folgt die Regel für die Pflege: Eine Baseline wird nur nach einer gewollten und
-dokumentierten Verhaltensänderung neu aufgenommen. Dafür gibt es das Skript
+Für die Pflege gilt deshalb die Regel, dass eine Baseline nur nach einer gewollten und
+dokumentierten Verhaltensänderung neu aufgenommen wird. Dafür gibt es das Skript
 \skript{foc\_recapture\_\allowbreak baseline}. Es entfernt die alten Kriterien eines einzelnen
 Testfalls und nimmt sie im aktuellen Stand neu auf. Vorher wird die Abweichung mit
 \skript{foc\_plot\_baseline\_diff} sichtbar gemacht und bewertet.
@@ -233,23 +223,19 @@ Mit A2 ist die Untergrenze des Drehzahlreglers ein Parameter, im Profil
 \texttt{datasheet} gilt $i_{q,\min} = 0$ (\cref{ch:schutz}). Die Anti-Windup-Klemmung
 hält den Integralanteil an dieser Grenze mit einem kleinen positiven Rest fest. Im Freemode
 ist die Regelabweichung null, der Regler gab diesen Rest daher als
-$i_{q,\mathrm{ref}}$ von bis zu \SI{0,024}{PU} aus. Damit war die Prüfung
-\enquote{Freemode $\Rightarrow i_{q,\mathrm{ref}} \le 0$} verletzt.
+$i_{q,\mathrm{ref}}$ von bis zu \SI{0,024}{PU} aus, und die Prüfung
+\enquote{Freemode $\Rightarrow i_{q,\mathrm{ref}} \le 0$} war verletzt.
 
-Zwei Änderungen beheben das:
-
-\begin{itemize}
-  \item \textbf{Modell:} Im Freemode wird der Integralanteil zurückgesetzt
-    (\cref{ch:schutz}). $i_{q,\mathrm{ref}}$ ist dort dann exakt null.
-  \item \textbf{Prüfung:} Bei negativer Regelabweichung ohne Freemode bleibt der Rest
-    sichtbar, wenn die Abweichung gegen null läuft. Das ist normales Verhalten eines
-    \ac{PI}-Reglers an der Grenze. \skript{foc\_speed\_assessment\_tol} lässt in
-    \texttt{DesiredTorqueNegative} deshalb $i_{q,\mathrm{ref}} \le \num{0,03}$ statt
-    $\le 0$ zu. Die Toleranz ist empirisch gewählt: \num{0,01} reichte nicht, weil der Rest
-    Werte bis \num{0,024} erreichte. Bei $i_{q,\max} = \SI{0,1}{PU}$ entspricht sie allerdings
-    \SI{30}{\percent} des zulässigen Bereichs; für kleine Ströme ist die Vorzeichenprüfung
-    damit deutlich abgeschwächt. Die Untergrenze $-0{,}5$ wird weiter geprüft.
-\end{itemize}
+Behoben wurde das im Modell und in der Prüfung. Im Modell wird der Integralanteil im Freemode
+zurückgesetzt (\cref{ch:schutz}), sodass $i_{q,\mathrm{ref}}$ dort exakt null ist. Bei
+negativer Regelabweichung ohne Freemode bleibt der Rest aber sichtbar, wenn die Abweichung
+gegen null läuft, wie es bei einem \ac{PI}-Regler an der Grenze zu erwarten ist.
+\skript{foc\_speed\_assessment\_tol} lässt in \texttt{DesiredTorqueNegative}
+$i_{q,\mathrm{ref}} \le \num{0,03}$ statt $\le 0$ zu. Die Toleranz ist empirisch gewählt;
+\num{0,01} reichte nicht, weil der Rest Werte bis \num{0,024} erreichte. Bei
+$i_{q,\max} = \SI{0,1}{PU}$ entspricht sie allerdings \SI{30}{\percent} des zulässigen
+Bereichs, sodass die Vorzeichenprüfung für kleine Ströme deutlich abgeschwächt ist. Die
+Untergrenze $-0{,}5$ wird weiter geprüft.
 
 Danach wurde die Baseline von SW\_ANF\_05 neu aufgenommen. Mit dem Profil
 \texttt{legacy\_f2838} ($i_{q,\min} = -0{,}5$, kein Reset) bleibt die Bibliothek bitgleich
@@ -260,9 +246,9 @@ zum Altmodell.
 Vor der Inbetriebnahme wurde auch die Obergrenze des Drehzahlreglers parametriert. Im Profil
 \texttt{datasheet} gilt $i_{q,\max} = \SI{0,1}{PU} \approx \SI{5,6}{\ampere}$
 (\cref{ch:schutz}). Danach bestanden alle \texttt{verify}-Prüfungen, die Baseline von
-SW\_ANF\_05 wich aber ab. \Cref{fig:mil_baseline} zeigt die Ursache: Die Baseline läuft bis
-zur alten Grenze von \SI{1}{PU}, der neue Stand ist auf \SI{0,1}{PU} begrenzt und geht nach
-\SI{2}{\second} schneller auf null, weil weniger Integralanteil aufgeladen ist. Sonst sind
+SW\_ANF\_05 wich aber ab. Wie \cref{fig:mil_baseline} zeigt, läuft die Baseline bis zur
+alten Grenze von \SI{1}{PU}, während der neue Stand auf \SI{0,1}{PU} begrenzt ist und nach
+\SI{2}{\second} schneller auf null geht, weil weniger Integralanteil aufgeladen ist. Sonst sind
 beide Verläufe deckungsgleich. Die Abweichung ist die beabsichtigte Folge der Änderung. Die
 Baseline wurde danach mit \skript{foc\_recapture\_baseline} neu aufgenommen.
 
@@ -310,33 +296,30 @@ Tests mit dem Profil \texttt{datasheet} laufen über den Test Manager mit
   \end{tabularx}
 \end{table}
 
-Im letzten Stand bestehen alle elf \texttt{verify}-Prüfungen der vier Testfälle: zwei im
+Im letzten Stand bestanden alle elf \texttt{verify}-Prüfungen der vier Testfälle (zwei im
 Freemode-Test, drei im Höchstdrehzahl-Test, vier im Drehzahlregler-Test und zwei im
-SafeState-Test. Alle Baselines stimmen überein.
+SafeState-Test), und alle Baselines stimmten überein.
 
 \subsection{Bewertung und Grenzen}
 
 Die übertragenen Tests sichern das ab, was sie in der \ac{MA} abgesichert haben, jetzt an der
-Bibliothek und in jedem neuen Stand. Sie haben sich dabei als nützlich erwiesen: Den Befund
-zu SW\_ANF\_05 und den Rest des Integralanteils im Freemode bei A2 haben die Tests gefunden. Ihre Aussagekraft hat aber Grenzen:
+Bibliothek und in jedem neuen Stand. Dabei haben sie sich als nützlich erwiesen, denn sowohl
+den Befund zu SW\_ANF\_05 als auch den Rest des Integralanteils im Freemode bei A2 haben die
+Tests gefunden. Ihre Aussagekraft ist aber begrenzt.
 
-\begin{itemize}
-  \item \textbf{Umfang:} Geprüft werden vier Blöcke der Drehzahlregelung. SW\_ANF\_06 (FOC)
-    und SW\_ANF\_09 (Hall) haben weiterhin keinen \ac{MIL}-Test, SW\_ANF\_02 ist nicht
-    implementiert. Für sie gibt es die Simulation des Gesamtmodells
-    (\cref{ch:regler}) und die Messungen auf der Hardware.
-  \item \textbf{Neue Schutzfunktionen:} Überspannungs- und Überstromabschaltung liegen
-    außerhalb der geprüften Blöcke. Die Harnesses bleiben davon unberührt. Die
-    Schutzfunktionen werden mit eigenen Skripten geprüft (\cref{ch:schutz}).
-  \item \textbf{Anforderungstexte:} Die Prüfung von SW\_ANF\_05 weicht jetzt in zwei Punkten
-    vom Wortlaut der \ac{MA} ab (Einschwingzeit, Toleranz \num{0,03}). Schon vorher passte
-    der Anforderungstext nicht mehr zum Modell (\cref{sec:befunde}).
-  \item \textbf{Baselines:} Die Baselines stammen aus dem eigenen Modell. Sie zeigen
-    Änderungen an, belegen aber nicht, dass das Verhalten richtig ist. Dafür bleiben die
-    \texttt{verify}-Prüfungen und die Bewertung der Zeitverläufe.
-  \item \textbf{SafeState:} Einen SafeState-Taster gibt es im Versuchsaufbau nicht mehr. Der
-    Eingang (GPIO30) bleibt in Firmware und Test unverändert. Der Test SW\_ANF\_03 prüft also eine
-    Logik, die im Aufbau nicht ausgelöst werden kann.
-  \item \textbf{Coverage:} Die \ac{MA} gibt für die geprüften Blöcke 92 bis \SI{100}{\percent}
-    Decision Coverage an. Für die übertragenen Tests wurde die Coverage nicht neu gemessen.
-\end{itemize}
+Geprüft werden vier Blöcke der Drehzahlregelung. SW\_ANF\_06 (FOC) und SW\_ANF\_09 (Hall)
+haben weiterhin keinen \ac{MIL}-Test, SW\_ANF\_02 ist nicht implementiert; für sie gibt es
+die Simulation des Gesamtmodells (\cref{ch:regler}) und die Messungen auf der Hardware. Auch
+die neue Überspannungs- und Überstromabschaltung liegt außerhalb der geprüften Blöcke und
+lässt die Harnesses unberührt; diese Schutzfunktionen werden mit eigenen Skripten geprüft
+(\cref{ch:schutz}). Einen SafeState-Taster gibt es im Versuchsaufbau nicht mehr, der Eingang
+(GPIO30) blieb in Firmware und Test aber unverändert, sodass der Test SW\_ANF\_03 eine
+Logik die im Aufbau nicht ausgelöst werden kann.
+
+Die Prüfung von SW\_ANF\_05 weicht jetzt in zwei Punkten vom Wortlaut der \ac{MA} ab
+(Einschwingzeit, Toleranz \num{0,03}); schon vorher passte der Anforderungstext nicht mehr
+zum Modell (\cref{sec:befunde}). Die Baselines stammen aus dem eigenen Modell. Sie zeigen
+Änderungen an, belegen aber nicht, dass das Verhalten richtig ist; dafür bleiben die
+\texttt{verify}-Prüfungen und die Bewertung der Zeitverläufe. Schließlich gibt die \ac{MA}
+für die geprüften Blöcke 92 bis \SI{100}{\percent} Decision Coverage an, für die
+übertragenen Tests wurde die Coverage aber nicht neu gemessen.

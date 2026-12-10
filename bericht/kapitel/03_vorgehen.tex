@@ -2,9 +2,10 @@
 \label{ch:vorgehen}
 
 Die Befunde aus \cref{sec:befunde} betreffen Parameter, Reglerblöcke und Messkette eines
-Modells, das auf der Hardware lauffähig war. Jede Korrektur kann daher ein bekanntes,
-funktionierendes Verhalten verändern. Deshalb wird jede Änderung einzeln vorgenommen und gegen das
-Altmodell geprüft. Dieses Kapitel beschreibt die Werkzeuge und Regeln dafür.
+Modells, das auf der Hardware lauffähig war, sodass jede Korrektur ein bekanntes,
+funktionierendes Verhalten verändern kann. Änderungen wurden deshalb einzeln vorgenommen und
+jeweils gegen das Altmodell geprüft; die Werkzeuge und Regeln dafür sind im Folgenden
+beschrieben.
 
 % ---------------------------------------------------------------
 \section{Modellbasierte Entwicklung}
@@ -58,17 +59,17 @@ Die Gründe nennt \cref{sec:kom_focp}.
 \label{sec:referenz}
 
 Das Modell \datei{impmodel.slx} und die Parameterdatei \datei{params\_f2838.mat} der \ac{MA}
-liegen unter \datei{matlab/models/legacy/} und werden während der gesamten Arbeit nicht
-verändert. Sie dienen als Referenz in zwei Rollen:
+liegen unter \datei{matlab/models/legacy/} und wurden während der gesamten Arbeit nicht
+verändert. Sie dienten als Referenz in zwei Rollen:
 
 \begin{itemize}
   \item \textbf{Äquivalenznachweis:} Nach jeder Umstrukturierung, die das Verhalten nicht
-    ändern soll, werden Altmodell und neues Anwendungsmodell mit identischer Konfiguration
-    simuliert und alle Ausgänge der Hauptkomponenten verglichen. Gefordert ist eine
+    ändern soll, wurden Altmodell und neues Anwendungsmodell mit identischer Konfiguration
+    simuliert und alle Ausgänge der Hauptkomponenten verglichen. Gefordert war eine
     Abweichung von exakt null (\cref{ch:bibliothek}).
   \item \textbf{Bekannter Ausgangspunkt auf der Hardware:} Bevor korrigierte Regler auf die
-    Hardware gebracht werden, wird der unkorrigierte Stand geflasht, der laut \ac{MA}
-    funktionierte. Damit lässt sich der Aufbau zunächst mit bekanntem Verhalten prüfen.
+    Hardware gebracht wurden, wurde der unkorrigierte Stand geflasht, der laut \ac{MA}
+    funktionierte, um den Aufbau zunächst mit bekanntem Verhalten zu prüfen.
 \end{itemize}
 
 Damit der Äquivalenznachweis möglich bleibt, ist jede neue Funktion so parametriert, dass
@@ -81,10 +82,10 @@ Reglerblöcke (\cref{sec:aequivalenz}).
 \section{Skriptgesteuerte Modelländerungen}
 \label{sec:skripte}
 
-Änderungen an Simulink-Modellen in der grafischen Oberfläche sind schwer nachzuvollziehen:
-Die Modelldatei ist ein Binärarchiv, ein Vergleich zweier Stände zeigt kaum, was geändert
-wurde und warum. In dieser Arbeit wird deshalb jede Modelländerung als MATLAB-Skript im
-Ordner \datei{matlab/tools/} formuliert. Die Skripte nutzen die Programmierschnittstelle von
+Änderungen an Simulink-Modellen in der grafischen Oberfläche sind schwer nachzuvollziehen,
+weil die Modelldatei ein Binärarchiv ist und ein Vergleich zweier Stände kaum zeigt, was
+geändert wurde und warum. In dieser Arbeit wurde deshalb jede Modelländerung als
+MATLAB-Skript im Ordner \datei{matlab/tools/} formuliert. Die Skripte nutzen die Programmierschnittstelle von
 Simulink (\texttt{load\_system}, \texttt{add\_block}, \texttt{set\_param},
 \texttt{replace\_block} und andere) und folgen einem einheitlichen Muster:
 
@@ -131,16 +132,15 @@ Oberfläche ausgeführten Schritte im Bericht protokolliert. Eine Übersicht all
 
 Alle Skripte lassen sich ohne grafische Oberfläche über
 \texttt{matlab -batch} ausführen. Jeder Aufruf startet eine neue MATLAB-Instanz mit leerem
-Arbeitsbereich und beginnt deshalb mit dem Laden eines Konfigurationsprofils:
+Arbeitsbereich und muss zuerst ein Konfigurationsprofil laden:
 
 \begin{lstlisting}[language={}, numbers=none, caption={Aufruf eines Prüfskripts aus der
     Kommandozeile}, label=lst:batch]
 matlab -batch "cd('matlab'); foc_startup('legacy_f2838'); test_config"
 \end{lstlisting}
 
-Bei einem unbehandelten Fehler endet der Aufruf mit einem Exitcode ungleich null. Damit
-können Prüfungen automatisiert hintereinander ausgeführt und ihr Ergebnis maschinell
-ausgewertet werden.
+Bei einem unbehandelten Fehler endet der Aufruf mit einem Exitcode ungleich null, sodass
+sich Prüfungen automatisiert hintereinander ausführen und maschinell auswerten lassen.
 
 \subsection*{Schutz der Hardware}
 
@@ -163,7 +163,7 @@ Reglerverstärkungen stammen aus einer internen, nicht dokumentierten Funktion d
 Control Blockset (\cref{sec:impmodel}). Die Befunde B1 bis B6 zeigen, dass gerade diese
 Werte teils fehlerhaft sind.
 
-Die Parameter werden deshalb durch lesbare MATLAB-Skripte ersetzt
+Die Parameter wurden deshalb durch lesbare MATLAB-Skripte ersetzt
 (\cref{tab:konfigdateien}). Abgeleitete Größen wie Polradfluss, Bezugsgrößen,
 PWM-Periode oder Reglerverstärkungen werden aus Rohdaten berechnet und nicht von Hand
 eingetragen. Die Annahmen, die in eine Ableitung eingehen, stehen als Kommentar daneben, etwa
@@ -255,7 +255,7 @@ Anfang jedes Nachweises.
 \label{sec:git}
 
 Alle Modelle, Skripte, Berichte und die PC-Software liegen in einem gemeinsamen
-Git-Repository. Für die Arbeit gelten folgende Regeln:
+Git-Repository. Für die Arbeit galten folgende Regeln:
 
 \begin{itemize}
   \item \textbf{Eine Änderung pro Schritt.} Jeder Arbeitsschritt umfasst genau eine

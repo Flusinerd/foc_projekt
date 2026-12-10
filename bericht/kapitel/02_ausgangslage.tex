@@ -4,10 +4,10 @@
 Grundlage dieser Arbeit sind zwei Masterarbeiten, die 2023 an der Hochschule Bochum
 parallel entstanden sind: die Hardware des Frequenzumrichters \cite{darici2023} und die
 modellbasiert entwickelte Firmware \cite{akguel2023}. Im Folgenden steht \ac{MA} für die
-Firmware-Masterarbeit \cite{akguel2023}. Dieses Kapitel beschreibt den
-vorgefundenen Stand aus Sicht der Software. Es stellt zunächst das Zielsystem vor, soweit
-es für das Verständnis der Firmware nötig ist, dann das Simulink-Modell der Masterarbeit
-und schließlich die Befunde, die sich bei der Analyse dieses Modells ergeben haben.
+Firmware-Masterarbeit \cite{akguel2023}. Der vorgefundene Stand wird hier aus Sicht der
+Software dargestellt: zuerst das Zielsystem, soweit es für das Verständnis der Firmware
+nötig ist, dann das Simulink-Modell der Masterarbeit und schließlich die Befunde, die sich
+bei der Analyse dieses Modells ergeben haben.
 
 % ---------------------------------------------------------------
 \section{Zielsystem im Überblick}
@@ -74,8 +74,8 @@ nicht der Mikrocontroller. Eine Besonderheit des DRV8300\textbf{DI} ist, dass er
 Low-Side-Eingänge INLx invertiert \cite[Abschn.~5]{ti_drv8300}. Der Mikrocontroller gibt deshalb auf ePWMxA und ePWMxB
 dasselbe Signal aus. ePWM6 startet zugleich die Wandlung der Phasenströme, und zwar dann,
 wenn die Low-Side-Schalter leiten und die Shunts den Strom sehen. Der Interrupt am Ende
-dieser Wandlung ruft die Stromregelung auf. Damit ist die Stromregelung fest an die
-\ac{PWM}-Periode von \SI{50}{\micro\second} gekoppelt.
+dieser Wandlung ruft die Stromregelung auf, die so fest an die
+\ac{PWM}-Periode von \SI{50}{\micro\second} gekoppelt ist.
 
 \begin{table}[H]
   \centering
@@ -112,7 +112,8 @@ Verhalten der Firmware beeinflussen.
 
 Die Firmware der \ac{MA} \cite{akguel2023} enthält keinen handgeschriebenen C-Code. Sie
 wird vollständig mit Embedded Coder \cite{mw_ecoder} und dem C2000 Microcontroller Blockset
-\cite{mw_c2000} aus dem Modell \datei{impmodel.slx} generiert (MATLAB R2023a). Die Parameter
+\cite{mw_c2000} aus dem Modell \datei{impmodel.slx} generiert (MATLAB R2023a), im Folgenden
+\emph{Altmodell} genannt. Die Parameter
 (Motor, Leistungsstufe, Bezugsgrößen, Reglerverstärkungen, Abtastzeiten) liegen in der
 Binärdatei \datei{params\_f2838.mat}. Beide Dateien sind im Repository unverändert unter
 \datei{matlab/models/legacy/} abgelegt und dienen in dieser Arbeit als Referenz für alle
@@ -254,21 +255,19 @@ nicht umgesetzt. Die Testdatei
 
 \subsection{Was nicht übernommen werden konnte}
 
-Zwei Teile des Ausgangsstands ließen sich nicht direkt weiterverwenden:
+Zwei Teile des Ausgangsstands ließen sich nicht direkt weiterverwenden. Für das
+Ethernet-Logging wurden in der \ac{MA} Dateien des C2000 Support Package geändert
+(Präprozessorschalter \texttt{CARPEDIEM\_PIN\_CORRECTION}), weil die Ethernet-Pins auf der
+eigenen Platine anders belegt sind als auf der controlCARD des Herstellers. Diese
+Änderungen sind nicht Teil des Archivs, und mit einer geänderten Toolbox wäre der Build
+ohnehin nicht mehr reproduzierbar. Die Ethernet-Strecke über den \ac{CM} wurde daher nicht
+weiterverfolgt; die Kommunikation läuft stattdessen über \ac{CAN}
+(\cref{ch:kommunikation}).
 
-\begin{itemize}
-  \item \textbf{Ethernet-Logging:} Weil die Ethernet-Pins auf der eigenen Platine anders
-    belegt sind als auf der controlCARD des Herstellers, wurden in der \ac{MA} Dateien des
-    C2000 Support Package geändert (Präprozessorschalter
-    \texttt{CARPEDIEM\_PIN\_CORRECTION}). Diese Änderungen sind nicht Teil des Archivs.
-    Außerdem wäre der Build mit einer geänderten Toolbox nicht mehr reproduzierbar.
-    Die Ethernet-Strecke über den \ac{CM} wurde daher nicht weiterverfolgt; die
-    Kommunikation läuft stattdessen über \ac{CAN} (\cref{ch:kommunikation}).
-  \item \textbf{Zielprozessor:} Das Modell ist für den TMS320F28388D der controlCARD
-    konfiguriert, auf der Platine sitzt der pinkompatible TMS320F28386D. Auch die
-    Taktquelle in den Hardware-Einstellungen musste an den externen
-    \SI{25}{\mega\hertz}-Oszillator angepasst werden (\cref{sec:codegen_takt}).
-\end{itemize}
+Außerdem ist das Altmodell für den TMS320F28388D der controlCARD konfiguriert, während auf
+der Platine der pinkompatible TMS320F28386D sitzt. Auch die Taktquelle in den
+Hardware-Einstellungen musste an den externen \SI{25}{\mega\hertz}-Oszillator angepasst
+werden (\cref{sec:codegen_takt}).
 
 % ---------------------------------------------------------------
 \section{Befunde aus der Modellanalyse}
@@ -289,10 +288,10 @@ zusammengefasst. Sie werden im weiteren Bericht mit diesen Kürzeln referenziert
     \toprule
     Nr. & Befund & Wirkung & Behandlung \\
     \midrule
-    B1 & I-Anteil des Drehzahlreglers um Größenordnungen zu klein
+    B1 & Integralanteil des Drehzahlreglers um Größenordnungen zu klein
        & praktisch P-Regler, bleibende Drehzahlabweichung
        & \cref{ch:regler} \\
-    B2 & Stromregler: I-Anteil wie B1 zu klein, $K_p$ von Hand verändert,
+    B2 & Stromregler: Integralanteil wie B1 zu klein, $K_p$ von Hand verändert,
          Ausgang auf $[0, 1]$ begrenzt
        & negative Stellspannung unmöglich
        & \cref{ch:regler} \\
@@ -344,8 +343,8 @@ enthält dagegen die Datenblattwerte. Aus Spannungskonstante und Leerlaufdrehzah
 wahrscheinlich Werte zwischen zwei Klemmen, je Strang also die Hälfte. Die
 Reglerverstärkungen der \ac{MA} sind aus den abweichenden Werten berechnet. Der
 Proportionalbeiwert des Stromreglers ist dadurch etwa um den Faktor 500 kleiner als bei
-Auslegung mit den Datenblattwerten. Motorparameter gemessen hat die \ac{MA} nicht: Der Autor
-nennt das selbst als Schwachstelle \cite{akguel2023}.
+Auslegung mit den Datenblattwerten. Gemessen hat die \ac{MA} die Motorparameter nicht; der
+Autor nennt das selbst als Schwachstelle \cite{akguel2023}.
 
 \begin{table}[H]
   \centering
@@ -369,9 +368,9 @@ nennt das selbst als Schwachstelle \cite{akguel2023}.
 Die Bezugsgrößen des Modells (Struktur \texttt{PU\_System}) setzen
 $I_\mathrm{base} = \SI{17,6}{\ampere}$ und $U_\mathrm{base} = \SI{20,78}{\volt}$ an, und mit
 diesen Werten werden die Regler ausgelegt. Im Codegenerierungspfad wird der Strom aber
-direkt als $(\text{ADC} - \text{Offset})/2048$ berechnet. Ein \ac{PU} ist dort also der
-Strom, bei dem der Strommessverstärker \SI{1,65}{\volt} Hub liefert. \texttt{PU\_System}
-kommt in diesem Pfad nicht vor. Der Parameter \texttt{ISenseVoltPerAmp}
+direkt als $(\text{ADC} - \text{Offset})/2048$ berechnet, sodass ein \ac{PU} dort dem
+Strom entspricht, bei dem der Strommessverstärker \SI{1,65}{\volt} Hub liefert;
+\texttt{PU\_System} kommt in diesem Pfad nicht vor. Der Parameter \texttt{ISenseVoltPerAmp}
 (\SI{3}{\milli\volt\per\ampere}) berücksichtigt nur den Shunt, nicht die Verstärkung des
 \ac{CSA} auf dem \ac{EVM}. Welcher Strom einem \ac{PU} tatsächlich entspricht und welches
 Vorzeichen die Messung hat, war zu Beginn offen. Geklärt wurde das erst mit den Unterlagen
@@ -410,16 +409,12 @@ Arbeitsschritt erforderten, aber bei einer Weiterentwicklung zu beachten sind:
 
 Der Ausgangsstand ist eine lauffähige, in sich geschlossene Firmware mit einer
 nachvollziehbaren Struktur und einem Grundstock an \ac{MIL}-Tests. Für eine
-Weiterverwendung als Framework fehlt aber dreierlei: 
-\begin{enumerate}
-	\item Die Parameter sind nicht
-	nachvollziehbar (Binärdatei, interne Auslegungsfunktion, Befunde B3 bis B6).
-	\item Die Regler
-	arbeiten nicht wie ausgelegt (B1, B2).
-	\item Die Komponenten sind fest in ein einziges
-	Anwendungsmodell eingebaut.
-\end{enumerate}
-Daraus ergibt sich die Reihenfolge der folgenden Kapitel: zuerst die Parameter in Skripte
-überführen, ohne das Verhalten zu ändern, dann die Aufteilung in eine Bibliothek, erst danach
-die Korrekturen an den Reglern. Jede Korrektur wurde einzeln eingebaut und in der Simulation
+Weiterverwendung als Framework fehlt aber dreierlei. Die Parameter sind nicht
+nachvollziehbar (Binärdatei, interne Auslegungsfunktion, Befunde B3 bis B6), die Regler
+arbeiten nicht wie ausgelegt (B1, B2), und die Komponenten sind fest in ein einziges
+Anwendungsmodell eingebaut.
+
+Daraus ergibt sich die Reihenfolge der folgenden Kapitel. Zuerst wurden die Parameter in
+Skripte überführt, ohne das Verhalten zu ändern, dann folgte die Aufteilung in eine
+Bibliothek und erst danach die Korrektur der Regler. Jede Korrektur wurde einzeln eingebaut und in der Simulation
 geprüft, bevor die nächste kam.

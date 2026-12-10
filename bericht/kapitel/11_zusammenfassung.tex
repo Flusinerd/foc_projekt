@@ -3,7 +3,7 @@
 
 \section{Zusammenfassung}
 
-Ausgangspunkt der Arbeit war das Simulink-Modell der \ac{MA}, eine lauffähige Firmware für
+Ausgangspunkt der Arbeit war das Altmodell aus der \ac{MA}, eine lauffähige Firmware für
 den Frequenzumrichter CarpeDiem. Für eine Weiterverwendung als Framework waren die
 Parameter nicht nachvollziehbar, die Regler arbeiteten nicht wie ausgelegt, und alle
 Komponenten steckten in einem einzigen Modell (\cref{sec:folgerungen}). Die Arbeit hat zuerst
@@ -37,7 +37,7 @@ den Reglerkorrekturen die Prüfung (Einschwingzeit, Toleranz \num{0,03}) und die
 angepasst.
 
 \paragraph{Codegenerierung.} Aus \datei{app\_speed} wird Code ohne Compiler-Warnungen
-erzeugt, der \SI{13,2}{\percent} des Flash belegt (\cref{ch:codegen}). Build und Flash
+erzeugt, der \SI{13,2}{\percent} des Flash-Speichers belegt (\cref{ch:codegen}). Build und Flash
 laufen über Skripte, die ein unbeabsichtigtes Laden auf die Hardware verhindern. Am
 Oszilloskop wurden \ac{PWM}-Frequenz und Gate-Signale nachgemessen.
 

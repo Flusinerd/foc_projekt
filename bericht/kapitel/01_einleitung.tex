@@ -26,22 +26,6 @@ Nicht behandelt werden Platine und Leistungsstufe selbst, also das Hardware-Revi
 %   (HW-Befunde), Inbetriebnahme-Messungen. Hier nur Verweise darauf.
 
 \section{Aufbau des Berichts}
-\Cref{ch:ausgangslage} beschreibt die Ausgangslage, also den vorgefundenen Stand der Masterarbeiten von 2023, und die Befunde aus der Analyse des Modells.
+\Cref{ch:ausgangslage} beschreibt den vorgefundenen Stand der Masterarbeiten von 2023 und die Befunde aus der Analyse des Modells, \cref{ch:vorgehen} die modellbasierte Entwicklung, die verwendeten Werkzeuge, die Konfiguration über Profile und die Versionsverwaltung. Die folgenden Kapitel entsprechen der Reihenfolge der Arbeit: die Überführung des Simulink-Modells in eine wiederverwendbare Komponentenbibliothek (\cref{ch:bibliothek}), die Korrektur der fehlerhaften Regler und ihr Verhalten auf der Hardware (\cref{ch:regler}), die Übertragung der \ac{MIL}-Tests der Masterarbeit auf die Bibliothek und was sie nach den Korrekturen prüfen (\cref{ch:verifikation}) sowie die Codegenerierung und das Übertragen auf die Hardware mit den dabei zu beachtenden Besonderheiten (\cref{ch:codegen}).
 
-\Cref{ch:vorgehen} stellt die modellbasierte Entwicklung und die verwendeten Werkzeuge vor. Außerdem geht es um die Konfiguration über Profile und die Versionsverwaltung.
-
-Die Überführung des Simulink-Modells aus den Masterarbeiten in eine wiederverwendbare Komponentenbibliothek wird in \cref{ch:bibliothek} dargestellt.
-
-Die vorgefundenen Regler wiesen mehrere Fehler auf. Ihre Korrektur und das Regelverhalten auf der Hardware behandelt \cref{ch:regler}.
-
-Wie die \ac{MIL}-Tests der Masterarbeit auf die Bibliothek übertragen wurden und was sie nach den Korrekturen prüfen, beschreibt \cref{ch:verifikation}.
-
-Wie der Quellcode erzeugt und auf die Hardware übertragen wird und welche Besonderheiten dabei zu beachten sind, hält \cref{ch:codegen} fest.
-
-Die Kommunikation mit dem Frequenzumrichter läuft über \ac{CAN}. Das Protokoll \ac{FOCP}, die Telemetrie und die Fehlersuche an der Firmware behandelt \cref{ch:kommunikation}.
-
-Für den Betrieb auf der Hardware kamen Schutzfunktionen hinzu: Grenzen und Reset der Regler, Überstrom- und Überspannungsabschaltung, eine Plausibilitätsprüfung mit dem dritten Phasenstrom und eine Eingangsqualifikation der Hall-Signale. Sie beschreibt \cref{ch:schutz}.
-
-Für die Bedienung des Antriebs am PC wurde die Software FOC Studio entwickelt. \Cref{ch:focstudio} dokumentiert ihre Anforderungen, Architektur und Funktionen sowie Test und Auslieferung.
-
-Abschließend fasst \cref{ch:fazit} die Ergebnisse zusammen und benennt die offenen Punkte, die in weiterführenden Arbeiten adressiert werden sollten.
+Die \cref{ch:kommunikation,ch:schutz,ch:focstudio} behandeln, was für den Betrieb hinzugekommen ist: das \ac{CAN}-Protokoll \ac{FOCP} mit Telemetrie und der Fehlersuche an der Firmware, die Schutzfunktionen (Grenzen und Reset der Regler, Überstrom- und Überspannungsabschaltung, eine Plausibilitätsprüfung mit dem dritten Phasenstrom und eine Eingangsqualifikation der Hall-Signale) und die PC-Software FOC Studio mit Anforderungen, Architektur, Funktionen, Test und Auslieferung. \Cref{ch:fazit} fasst die Ergebnisse zusammen und benennt die offenen Punkte, die in weiterführenden Arbeiten angegangen werden sollten.

@@ -13,20 +13,19 @@ den Nachweis, dass sich das Verhalten dabei nicht ändert.
 \section{Parameter aus Skripten (P0)}
 \label{sec:p0}
 
-Im ersten Schritt wird die Binärdatei \datei{params\_f2838.mat} durch das
+Im ersten Schritt wurde die Binärdatei \datei{params\_f2838.mat} durch das
 Konfigurationsprofil \texttt{legacy\_f2838} ersetzt (\cref{sec:profile}). Das Skript
-\skript{foc\_legacy\_f2838} enthält die Werte der Datei als lesbare Zuweisungen. Die
-Zahlenwerte wurden eins zu eins übernommen, auch dort, wo sie offenkundig
-fehlerhaft sind (Befund B3). Ein Kommentar im Skript verweist auf diese Abweichungen. Die
-Korrektur erfolgt ausschließlich im Profil \texttt{datasheet}, damit das Referenzprofil das
-Altmodell unverändert abbildet.
+\skript{foc\_legacy\_f2838} enthält ihre Werte als lesbare Zuweisungen, eins zu eins
+übernommen, auch dort, wo sie offenkundig fehlerhaft sind (Befund B3); ein Kommentar im
+Skript verweist auf diese Abweichungen. Korrigiert wird ausschließlich im Profil
+\texttt{datasheet}, damit das Referenzprofil das Altmodell unverändert abbildet.
 
 Dass beide Datenquellen gleichwertig sind, prüft \skript{test\_config}: Jedes Feld jeder
 Struktur des Profils wird mit dem entsprechenden Feld der \texttt{.mat}-Datei verglichen,
 Zahlenwerte auf exakte Gleichheit und Zeichenketten zeichenweise. Zusätzlich wird geprüft, dass
 alle Variablen vorhanden sind, die das Modell referenziert.
 
-In diesem Schritt wird auch Befund B5 behoben. Das Modell verwendet die Variable
+In diesem Schritt wurde auch Befund B5 behoben. Das Modell verwendet die Variable
 \texttt{dataType} als Bedingung seiner Datentyp-Varianten, sie fehlt aber in der
 Parameterdatei. \skript{foc\_config} legt sie in beiden Profilen mit dem Festkommatyp
 \texttt{fixdt(1,32,17)} an.
@@ -42,9 +41,9 @@ Nach P0 lässt sich das unveränderte Altmodell allein mit
 \subsection{Aufbau}
 
 Simulink unterscheidet zwischen Bibliotheken und Modellen. Ein Block, der aus einer
-Bibliothek in ein Modell eingefügt wird, ist ein \emph{Bibliotheksverweis} (Library Link):
-Das Modell speichert nur den Verweis, der Inhalt kommt aus der Bibliothek. Eine Änderung an
-der Bibliothek wirkt damit auf alle Modelle, die den Block verwenden, und eine Komponente kann
+Bibliothek in ein Modell eingefügt wird, ist ein \emph{Bibliotheksverweis} (Library Link);
+das Modell speichert nur den Verweis, der Inhalt kommt aus der Bibliothek. Eine Änderung an
+der Bibliothek wirkt so auf alle Modelle, die den Block verwenden, und eine Komponente kann
 unabhängig von der Anwendung getestet werden.
 
 Das Werkzeugskript \skript{foc\_build\_library} erzeugt aus dem Altmodell zwei Dateien
@@ -136,14 +135,14 @@ Modells organisieren: die Interrupt-Zuordnung (\block{Code Generation}), die Ini
 \end{enumerate}
 
 Die vier Test-Harnesses der \ac{MA} hängen an Blöcken innerhalb der ersetzten Komponenten.
-Sie werden in der Kopie vor dem Ersetzen entfernt. Im Altmodell bleiben sie erhalten. Ihre
+Sie werden in der Kopie vor dem Ersetzen entfernt und bleiben im Altmodell erhalten. Ihre
 Übertragung auf die Bibliothek beschreibt \cref{sec:mil_uebertragung}.
 
 \subsection{Fehler im ersten P1a-Stand}
 
 Der erste als P1a committete Stand enthielt bereits die Korrektur der Stromregler aus P1b.
-Das fiel bei der Prüfung vor P1b auf, als die Parameter der PID-Blöcke ausgelesen wurden:
-Statt der Originalwerte standen dort die korrigierten. Da die Bibliothek vollständig aus dem
+Das fiel bei der Prüfung vor P1b auf, als beim Auslesen der Parameter der PID-Blöcke statt
+der Originalwerte die korrigierten erschienen. Da die Bibliothek vollständig aus dem
 Altmodell erzeugt wird, ließ sich der Stand durch erneutes Ausführen von
 \skript{foc\_build\_library} korrekt wiederherstellen. Dabei brach das Skript beim
 Kopieren ab, weil eine parallel geöffnete MATLAB-Sitzung \datei{app\_speed.slx} gesperrt
@@ -210,8 +209,8 @@ noch aus.
 
 \Cref{tab:aequivalenz} zeigt das Ergebnis für den Stand P1a. Alle zwölf Signale stimmen
 in jedem Abtastwert exakt überein. Erfasst sind damit die Schnittstellen zwischen den
-Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells. Der Nachweis hat
-Grenzen: Er umfasst ein Szenario von \SI{0,5}{\second} in der Variante \texttt{sim}, die
+Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells. Der Nachweis ist
+allerdings begrenzt. Er umfasst ein Szenario von \SI{0,5}{\second} in der Variante \texttt{sim}, die
 Hall-Auswertung und die Offsetkalibrierung werden nicht direkt verglichen, und der
 Codegenerierungspfad ist nicht Teil des Vergleichs.
 
@@ -242,7 +241,7 @@ Codegenerierungspfad ist nicht Teil des Vergleichs.
 Der Äquivalenznachweis wurde nicht nur einmal geführt, sondern nach jeder späteren Änderung
 an \texttt{focLib} oder \texttt{app\_speed} wiederholt. Das ist möglich, weil jede neue
 Funktion im Profil \texttt{legacy\_f2838} so parametriert ist, dass sie das Verhalten des
-Altmodells reproduziert (\cref{sec:referenz}): Neue Grenzwerte erhalten dort die alten
+Altmodells reproduziert (\cref{sec:referenz}); neue Grenzwerte erhalten dort die alten
 Werte, neue Schutzfunktionen sind abgeschaltet.
 
 Eine Ausnahme bilden die korrigierten Regler aus \cref{ch:regler}. Ihre Struktur ändert sich

@@ -2,12 +2,12 @@
 \label{ch:regler}
 
 Mit der Bibliothek aus \cref{ch:bibliothek} liegt ein Stand vor, der sich exakt wie das
-Altmodell verhält. In diesem Kapitel werden die Befunde B1 und B2 an den Reglern behoben.
-Dazu werden die Regler zunächst nachvollziehbar neu ausgelegt
-(\cref{sec:auslegung}) und die Korrekturen einzeln in der Simulation bewertet
-(\cref{sec:p1b}). Die erste Bewertung erfüllte alle vorab festgelegten Kennzahlen, zeigte in
-den Zeitverläufen aber eine Dauerschwingung. Ursache war die Messkette des Simulationsmodells (\cref{sec:grenzzyklus}). Nach deren Korrektur zeigt
-\cref{sec:p1b1} das Ergebnis.
+Altmodell verhält. Auf ihm wurden die Befunde B1 und B2 an den Reglern behoben, indem die
+Regler zunächst nachvollziehbar neu ausgelegt (\cref{sec:auslegung}) und die Korrekturen
+einzeln in der Simulation bewertet wurden (\cref{sec:p1b}). Die erste Bewertung erfüllte alle
+vorab festgelegten Kennzahlen, zeigte in den Zeitverläufen aber eine Dauerschwingung, deren
+Ursache in der Messkette des Simulationsmodells lag (\cref{sec:grenzzyklus}). Das Ergebnis
+nach deren Korrektur zeigt \cref{sec:p1b1}.
 
 % ---------------------------------------------------------------
 \section{Reglerauslegung}
@@ -16,7 +16,7 @@ den Zeitverläufen aber eine Dauerschwingung. Ursache war die Messkette des Simu
 Die \ac{MA} berechnet die Reglerverstärkungen mit einer internen Funktion des Motor Control
 Blockset (\texttt{mcb.internal.\allowbreak SetControllerParameters}). Sie ist von MathWorks nicht dokumentiert, ihre Ergebnisse
 hängen von den fehlerhaften Motordaten ab (B3), und ihre Ausgabe hat eine Form, die im
-Modell zu den Fehlern B1 und B2 geführt hat. Sie wird deshalb durch das Skript
+Modell zu den Fehlern B1 und B2 geführt hat. Sie wurde deshalb durch das Skript
 \skript{foc\_design\_controllers} ersetzt, das die Auslegung mit Standardverfahren offenlegt
 und die Strukturfelder des Altmodells füllt.
 
@@ -72,16 +72,16 @@ Das entspricht dem symmetrischen Optimum mit dem Parameter $a = T_n\,\omega_c = 
 Sollwertsprung liegt wegen der Nullstelle des \ac{PI}-Reglers dennoch bei etwa
 \SI{15}{\percent}. Gewählt ist $f_c = \SI{5}{\hertz}$. Mehr ist nicht sinnvoll, weil die Drehzahl aus den
 Hall-Signalen gewonnen wird, die bei vier Polpaaren nur 24 Flanken je Umdrehung liefern. Bei \SI{200}{\per\minute} liegen zwischen zwei Flanken
-\SI{12,5}{\milli\second}, was wie eine zusätzliche Messtotzeit wirkt: Die Drehzahl wird aus
+\SI{12,5}{\milli\second}, was wie eine zusätzliche Messtotzeit wirkt; die Drehzahl wird aus
 der Zeit zwischen zwei Flanken bestimmt, und eine längere Messzeit wirkt als Totzeit im
 Rückführkanal \cite[S.~281\,f.]{schroeder2021}.
 
 \subsection{Umrechnung in normierte Größen}
 
-Das Modell rechnet in \ac{PU}. Die Verstärkungen müssen daher mit den Bezugsgrößen
+Weil das Modell in \ac{PU} rechnet, müssen die Verstärkungen mit den Bezugsgrößen
 umgerechnet werden. Wie Befund B4 zeigt,
 sind das nicht die Werte aus der Struktur \texttt{PU\_System} der \ac{MA}. Die Bezugsgrößen
-werden deshalb in \skript{foc\_pu\_system} aus der Signalkette abgeleitet:
+werden stattdessen in \skript{foc\_pu\_system} aus der Signalkette abgeleitet:
 
 \begin{itemize}
   \item \textbf{Strom:} Im Modell gilt $i_\mathrm{PU} = (\text{ADC} - \text{Offset})/2048$.
@@ -139,7 +139,7 @@ zurückrechnet und den Betrag des offenen Drehzahlkreises bei $f_c$ auswertet.
 
 Die Korrekturen werden von \skript{foc\_apply\_fixes} in der Bibliothek ausgeführt, getrennt
 für Strom- und Drehzahlregler (\cref{tab:fixes}). Beide stellen die PID-Blöcke auf eine
-Integralverstärkung in \si{\per\second} um (\texttt{UseKiTs = off}). Damit gibt es nur noch
+Integralverstärkung in \si{\per\second} um (\texttt{UseKiTs = off}). Danach gibt es nur noch
 eine Interpretation des Parameters, und die gemeinsame Ursache von B1 und B2 entfällt unabhängig davon, wie
 \texttt{UseKiTs} im Altmodell gemeint war. Die Begrenzung des Drehzahlreglers bleibt in
 diesem Schritt unverändert; sie wird in \cref{ch:schutz} als Parameter herausgeführt.
@@ -175,7 +175,7 @@ Das Skript \skript{foc\_run\_p1b} simuliert drei Läufe mit dem Profil \texttt{d
 über \SI{8}{\second}: Lauf A mit den unkorrigierten Reglern, Lauf B nach der Korrektur der
 Stromregler und Lauf C nach zusätzlicher Korrektur des Drehzahlreglers. Der Drehzahlsollwert
 springt bei $t = \SI{1}{\second}$ von 0 auf \SI{0,25}{PU}, das Streckenmodell ist mit
-\SI{10}{\percent} des Nennmoments belastet. Ausgewertet werden vier Kennzahlen über die letzten
+\SI{10}{\percent} des Nennmoments belastet. Ausgewertet wurden vier Kennzahlen über die letzten
 \SI{20}{\percent} des Laufs:
 
 \begin{itemize}
@@ -195,13 +195,13 @@ Die Erwartungen wurden vor den Läufen festgelegt:
 
 \subsection{Ergebnis}
 
-\Cref{tab:p1b} zeigt die Kennzahlen der Simulationen. Formal ist jede Erwartung erfüllt. Die Zeitverläufe
+\Cref{tab:p1b} zeigt die Kennzahlen der Simulationen. Formal war jede Erwartung erfüllt. Die Zeitverläufe
 in \cref{fig:p1b_e0} zeigen jedoch, dass in den Läufen B und C die $d$-Spannung ab etwa
 \SI{0,05}{\second} bis zum Ende des Laufs fast rechteckförmig mit etwa \SI{325}{\hertz}
-zwischen $-0{,}9$ und $+0{,}9$ springt. Der Wert $u_{d,\min} = -0{,}94$ ist also die
+zwischen $-0{,}9$ und $+0{,}9$ springt. Der Wert $u_{d,\min} = -0{,}94$ ist die
 Amplitude einer Dauerschwingung und kein Beleg für eine sinnvoll genutzte negative
-Spannung. Der niedrige Wert von $e_{iq,\mathrm{rms}}$ ergibt sich, weil der Sollwert im
-eingeschwungenen Zustand klein ist. Die Schwingung zeigt sich erst in $e_{id,\mathrm{rms}} = 0{,}235$.
+Spannung. Dass $e_{iq,\mathrm{rms}}$ trotzdem niedrig ist, liegt am kleinen Sollwert im
+eingeschwungenen Zustand; die Schwingung zeigt sich erst in $e_{id,\mathrm{rms}} = 0{,}235$.
 
 \begin{table}[H]
   \centering
@@ -254,18 +254,18 @@ Regression ins Verhältnis gesetzt:
 
 Ein reiner Fehler im Rotorwinkel würde beide Pfade um denselben Winkel mit
 entgegengesetztem Vorzeichen drehen und sich im Kreis aufheben. Hier liegen die Drehungen
-aber \SI{180}{\degree} auseinander. Wirksam ist damit $\underline{I}_C \approx -G \cdot
-\underline{U}_C$: Der Stromregelkreis ist \textbf{mitgekoppelt}. Die Gegenprobe über das
-Drehmoment bestätigt das: Ein positives $i_q$ aus Sicht des Reglers erzeugt ein negatives
-Moment, betragsmäßig passend zur Drehmomentkonstante.
+aber \SI{180}{\degree} auseinander. Wirksam ist $\underline{I}_C \approx -G \cdot
+\underline{U}_C$, der Stromregelkreis ist also mitgekoppelt. Die Gegenprobe über das
+Drehmoment bestätigt das, denn ein positives $i_q$ aus Sicht des Reglers erzeugt ein
+negatives Moment, betragsmäßig passend zur Drehmomentkonstante.
 
 Die Mitkopplung treibt die Regler an ihre Grenze. Die Strecke erhält dann
 $\pm\SI{12,5}{\volt}$ an \SI{22,5}{\milli\ohm}, die Ströme steigen auf über \SI{500}{\ampere},
-bis der simulierte Stromsensor sättigt. Ohne Rückführung läuft der Integrator voll, und es
-entsteht ein Kippschwingen zwischen Stellgrößen- und Sensorbegrenzung. Im Altmodell fiel das
-nicht auf, weil die Begrenzung auf $[0, 1]$ und der verschwindend kleine Integralanteil ein
-Weglaufen verhinderten. Die Korrektur der Regler hat die Mitkopplung also nicht verursacht,
-sondern sichtbar gemacht.
+bis der simulierte Stromsensor sättigt. Ohne Rückführung läuft der Integralanteil voll, und
+es entsteht ein Kippschwingen zwischen Stellgrößen- und Sensorbegrenzung. Im Altmodell
+verhinderten die Begrenzung auf $[0, 1]$ und der verschwindend kleine Integralanteil, dass
+der Kreis wegläuft, sodass es dort nicht auffiel. Die korrigierten Regler haben die
+Mitkopplung nicht verursacht, sondern erst sichtbar gemacht.
 
 \subsection{Experimente zur Bestätigung}
 
@@ -300,10 +300,10 @@ E2 zeigt nur, dass eine Invertierung der Strommessung den Kreis stabilisiert, ni
 Umkehr dort hingehört. Deshalb wurden die technischen Unterlagen des \ac{EVM} ausgewertet.
 Das Benutzerhandbuch \cite{ti_slvubv6} nennt Shunt (\SI{3}{\milli\ohm}), Verstärkung
 (\SI{10}{\volt\per\volt}) und Offset (\SI{1,65}{\volt}), aber nicht die Polarität. Aus der
-Netzliste des Schaltplans \cite{ti_slvc817} folgt: Der Strommessverstärker ist ein
+Netzliste des Schaltplans \cite{ti_slvc817} folgt, dass der Strommessverstärker ein
 Differenzverstärker mit $G = \SI{49,9}{\kilo\ohm}/(\SI{4,99}{\kilo\ohm} + \SI{10,2}{\ohm})
-= \SI{9,98}{\volt\per\volt}$, dessen nicht invertierender Eingang an der FET-Seite des Shunts
-liegt. Damit gilt
+= \SI{9,98}{\volt\per\volt}$ ist, dessen nicht invertierender Eingang an der FET-Seite des
+Shunts liegt. Es gilt
 \begin{equation}
   U_\mathrm{ISEN} = \SI{1,65}{\volt} + \SI{29,9}{\milli\volt\per\ampere} \cdot I_{\mathrm{Shunt}\downarrow},
 \end{equation}
@@ -311,14 +311,14 @@ wobei $I_{\mathrm{Shunt}\downarrow}$ von der FET-Source nach Masse positiv gezä
 Ein in den Motor fließender Strangstrom durchfließt den Shunt während der Leitphase des
 Low-Side-FET in Gegenrichtung, von Masse zur Source. Für ihn gilt
 $I_{\mathrm{Shunt}\downarrow} < 0$.
-\textbf{Ein positiver Strangstrom ergibt also eine Spannung am \ac{ADC}-Eingang unter
-\SI{1,65}{\volt}.} Eine Messung am Aufbau mit \SI{1}{\ampere} Gleichstrom in Phase A ergab
-später \SI{-30}{\milli\volt\per\ampere} an ISENA und bestätigt damit Polarität und
-Verstärkung.
+Ein positiver Strangstrom erzeugt am \ac{ADC}-Eingang somit eine Spannung unter
+\SI{1,65}{\volt}; die Strommessung ist invertierend. Eine spätere Messung am Aufbau mit
+\SI{1}{\ampere} Gleichstrom in Phase A ergab \SI{-30}{\milli\volt\per\ampere} an ISENA und
+bestätigt Polarität und Verstärkung.
 
 Das Sensormodell der Simulation bildete diese Umkehr nicht ab. Es enthielt außerdem nur den
 Shunt, nicht die Verstärkung, und lag damit um den Faktor 10 neben der Hardware. Auf der
-Spannungsseite enthalten Simulation und Code dagegen dieselbe Umkehr: Der Block
+Spannungsseite enthalten Simulation und Code dagegen dieselbe Umkehr; der Block
 \block{Scaling DutyCycles} berechnet in beiden Varianten $0{,}5 - 0{,}5\,x$. Die \ac{MA}
 erklärt diese Negation mit unterschiedlichen Drehrichtungskonventionen. Nach diesem Befund
 kompensiert sie die invertierende Strommessung des \ac{EVM} (\cref{tab:vorzeichen}).
@@ -353,7 +353,7 @@ Die Korrektur erfolgte in drei einzelnen Schritten, jeder mit eigenem Commit und
 
 \begin{enumerate}
   \item \textbf{Messkette in der Konfiguration:} In \skript{foc\_cfg\_inverter\_drv8300}
-    werden die Steigung auf $\SI{3}{\milli\ohm} \cdot 10 = \SI{0,03}{\volt\per\ampere}$, der
+    wurden die Steigung auf $\SI{3}{\milli\ohm} \cdot 10 = \SI{0,03}{\volt\per\ampere}$, der
     Messbereich auf \SI{55}{\ampere} und die Polarität auf \texttt{invertingAmp = -1} gesetzt.
     Nachweis: \skript{test\_config}.
   \item \textbf{Bezugsgrößen:} \skript{foc\_pu\_system} leitet $I_\mathrm{base}$ und
@@ -367,7 +367,7 @@ Die Korrektur erfolgte in drei einzelnen Schritten, jeder mit eigenem Commit und
     Nachweis: \skript{foc\_check\_equivalence}, alle Abweichungen null.
 \end{enumerate}
 
-Der Codegenerierungspfad bleibt unverändert, da die Hardware bereits richtig gegengekoppelt
+Der Codegenerierungspfad blieb unverändert, da die Hardware bereits richtig gegengekoppelt
 ist. Anschließend wurden die Läufe A, B und C mit denselben Korrekturen wie in P1b wiederholt.
 
 \subsection{Ergebnis}
@@ -399,32 +399,28 @@ ist. Anschließend wurden die Läufe A, B und C mit denselben Korrekturen wie in
   \label{fig:p1b1}
 \end{figure}
 
-Die Zeitverläufe lassen sich physikalisch nachvollziehen:
+Die Zeitverläufe lassen sich physikalisch nachvollziehen. In Lauf A kann der unkorrigierte
+Stromregler keine negative $d$-Spannung stellen, und sein Integralanteil ist praktisch
+wirkungslos; der Iststrom bleibt unter dem Sollwert, und die Drehzahl erreicht nur etwa
+\SI{0,04}{PU} statt \SI{0,25}{PU}. In Lauf B folgt der Iststrom dem Sollwert deckungsgleich,
+und die bleibende Drehzahlabweichung entspricht genau dem P-Verhalten des noch
+unkorrigierten Drehzahlreglers, $i_{q,\mathrm{Last}}/K_p = 0{,}045/0{,}380 = 0{,}118$.
 
-\begin{itemize}
-  \item \textbf{Lauf A:} Der unkorrigierte Stromregler kann keine negative $d$-Spannung
-    stellen, und sein Integralanteil ist praktisch wirkungslos. Der Iststrom bleibt unter dem
-    Sollwert, die Drehzahl erreicht nur etwa \SI{0,04}{PU} statt \SI{0,25}{PU}.
-  \item \textbf{Lauf B:} Der Iststrom folgt dem Sollwert deckungsgleich. Die bleibende
-    Drehzahlabweichung entspricht genau dem P-Verhalten des noch unkorrigierten
-    Drehzahlreglers: $i_{q,\mathrm{Last}}/K_p = 0{,}045/0{,}380 = 0{,}118$.
-  \item \textbf{Lauf C:} Die Drehzahl folgt dem Sprung mit etwa \SI{15}{\percent}
-    Überschwingen und ist nach etwa \SI{0,5}{\second} eingeschwungen, wie für
-    $f_c = \SI{5}{\hertz}$ und $T_n = 4/\omega_c$ erwartet. Die anfängliche Abweichung auf
-    \SI{-0,09}{PU} entsteht, weil das Lastmoment bereits während der Offsetkalibrierung wirkt,
-    in der die Regelung noch nicht arbeitet.
-  \item \textbf{$d$-Spannung:} $u_d$ wird mit steigender Drehzahl negativ ($-0{,}015$ bei
-    \SI{0,13}{PU}, $-0{,}030$ bei \SI{0,25}{PU}), wie es die Verkopplung
-    $u_d \approx -\omega L i_q$ verlangt \cite[S.~949, Gl.~(6.433) und (6.434)]{schroeder2021}.
-\end{itemize}
+In Lauf C folgt die Drehzahl dem Sprung mit etwa \SI{15}{\percent} Überschwingen und ist
+nach etwa \SI{0,5}{\second} eingeschwungen, wie für $f_c = \SI{5}{\hertz}$ und
+$T_n = 4/\omega_c$ erwartet. Die anfängliche Abweichung auf \SI{-0,09}{PU} entsteht, weil
+das Lastmoment bereits während der Offsetkalibrierung wirkt, in der die Regelung noch nicht
+arbeitet. Die $d$-Spannung wird mit steigender Drehzahl negativ ($-0{,}015$ bei
+\SI{0,13}{PU}, $-0{,}030$ bei \SI{0,25}{PU}), wie es die Verkopplung
+$u_d \approx -\omega L i_q$ verlangt \cite[S.~949, Gl.~(6.433) und (6.434)]{schroeder2021}.
 
-Damit erfüllt der Stand P1b.1 die Erwartungen sowohl in den Kennzahlen als auch in den
+Der Stand P1b.1 erfüllt die Erwartungen somit sowohl in den Kennzahlen als auch in den
 Zeitverläufen. Er wurde mit dem Tag \texttt{P1b.1} versehen und bildet die Grundlage für die
 folgenden Kapitel.
 
 Für die Inbetriebnahme auf der Hardware ist noch die Untergrenze des Drehzahlreglers von
-$-0{,}5$ wichtig: Sie erlaubt ein Bremsen, dessen Energie ein Labornetzteil nicht aufnehmen
-kann. Sie wird in \cref{ch:schutz} als Parameter herausgeführt.
+$-0{,}5$ wichtig, weil sie ein Bremsen erlaubt, dessen Energie ein Labornetzteil nicht
+aufnehmen kann. Sie wird in \cref{ch:schutz} als Parameter herausgeführt.
 
 % ---------------------------------------------------------------
 \section{Regelverhalten auf der Hardware}
@@ -475,28 +471,32 @@ Sekunde.
   \label{fig:regler_hw_spruenge}
 \end{figure}
 
-Bei den Sprüngen nach oben geht $i_q$ sofort an die Obergrenze von \SI{5,6}{\ampere}. Der
-Antrieb beschleunigt also mit dem größten zugelassenen Moment, die Anstiegszeit ist durch
-$i_{q,\max}$ bestimmt und nicht durch die Reglerauslegung. Nach Erreichen der Solldrehzahl schwingt
+Bei den Sprüngen nach oben ging $i_q$ sofort an die Obergrenze von \SI{5,6}{\ampere}. Der
+Antrieb beschleunigte mit dem größten zugelassenen Moment, sodass die Anstiegszeit durch
+$i_{q,\max}$ bestimmt war und nicht durch die Reglerauslegung. Nach Erreichen der Solldrehzahl schwang
 die Drehzahl über, beim Sprung von 1000 auf \SI{2000}{\per\minute} mit \SI{12,4}{\percent}
-deutlich stärker als beim Anlauf, obwohl die Anstiegszeiten fast gleich sind. Überschwingen nach
+deutlich stärker als beim Anlauf, obwohl die Anstiegszeiten fast gleich waren. Überschwingen nach
 dem Betrieb an der Stellbegrenzung ist ein typisches Windup-Phänomen von PI-Reglern
 \cite[S.~161]{schroeder2021}. Der PID-Block
-hält den Integralanteil an der Grenze zwar per Clamping fest; der dabei erreichte Wert muss
-aber erst wieder abgebaut werden. Eine mögliche Ursache für den Unterschied ist der Startwert
-des Integralanteils: Beim Anlauf ist er durch den Reset im Freemode null, beim zweiten Sprung
-hat er schon den stationären Wert. Untersucht wurde das nicht. Back-Calculation statt
-Clamping oder eine Sollwertrampe (\texttt{spd.ramp}) als Führungsgrößenfilter
+hält den Integralanteil an der Grenze zwar per Clamping fest, das heißt, er integriert nicht
+weiter, solange der Ausgang begrenzt ist; der dabei erreichte Wert muss aber erst wieder
+abgebaut werden. Eine mögliche Ursache für den Unterschied ist der Startwert des
+Integralanteils, der beim Anlauf durch den Reset im Freemode null ist und beim zweiten Sprung
+schon den stationären Wert hat. Back-Calculation, bei der die Differenz zwischen begrenztem
+und unbegrenztem Ausgang auf den Integralanteil zurückgeführt wird, statt Clamping oder eine
+Sollwertrampe (\texttt{spd.ramp}) als Führungsgrößenfilter
 \cite[S.~181]{schroeder2021} würde das Überschwingen verringern.
 
 Bei den Sprüngen nach unten kann der Regler wegen $i_{q,\min} = 0$ nicht bremsen
-(\cref{sec:schutz_regler}). Der Motor läuft durch Reibung aus. Die Werte in diesen Zeilen
-beschreiben den Auslauf, nicht die Regeldynamik. Unter etwa \SI{300}{\per\minute} hält die
-gemessene Drehzahl kurz einen Wert und springt dann auf null (\cref{fig:regler_hw_spruenge}
+(\cref{sec:schutz_regler}); der Motor lief durch Reibung aus. Die Werte in diesen Zeilen
+beschreiben den Auslauf, nicht die Regeldynamik. Unter etwa \SI{300}{\per\minute} hielt die
+gemessene Drehzahl kurz einen Wert und sprang dann auf null (\cref{fig:regler_hw_spruenge}
 bei $t \approx \SI{12,6}{\second}$). Vermutlich überschreitet dort die Zeit zwischen zwei
-Hall-Flanken den Timeout der Hall-Periodenmessung; untersucht wurde das nicht.
+Hall-Flanken den Timeout der Hall-Periodenmessung. Beide Erklärungen, der Startwert des
+Integralanteils beim zweiten Sprung und der Timeout der Hall-Periodenmessung unter etwa
+\SI{300}{\per\minute}, sind Vermutungen und wurden nicht weiter untersucht.
 
-In allen Beharrungszuständen ist die bleibende Abweichung praktisch null (höchstens
+In allen Beharrungszuständen war die bleibende Abweichung praktisch null (höchstens
 \SI{0,1}{\per\minute}), wie es der Integralanteil erwarten lässt. Die Schwankung der Drehzahl (\SI{13,5}{\per\minute} bei
 \SI{1000}{\per\minute}, \SI{27,2}{\per\minute} bei \SI{2000}{\per\minute}) stammt vermutlich
 aus der Drehzahlberechnung aus den Hall-Flanken (\cref{tab:regler_hw_kennlinie}).
@@ -528,21 +528,21 @@ gemittelt; die Stromaufnahme des Netzteils wurde am Netzteil abgelesen
   \end{tabular}
 \end{table}
 
-Im ganzen Bereich liegt der Mittelwert der Drehzahl auf \SI{0,1}{\per\minute} genau beim
-Sollwert. Die Standardabweichung wächst proportional zur Drehzahl und beträgt
+Im ganzen Bereich lag der Mittelwert der Drehzahl auf \SI{0,1}{\per\minute} genau beim
+Sollwert. Die Standardabweichung wuchs proportional zur Drehzahl und betrug
 \SIrange{1,3}{1,6}{\percent} des Sollwerts. Eine konstante relative Streuung passt zu ungleich
-breiten Hall-Sektoren: Die Firmware berechnet die Drehzahl aus der Zeit je Sektor und nimmt
+breiten Hall-Sektoren, denn die Firmware berechnet die Drehzahl aus der Zeit je Sektor und nimmt
 dabei an, dass die Sensoren genau \SI{120}{\degree} elektrisch auseinanderliegen. Weicht ihre
 Lage davon ab, ist jeder Einzelwert um einen festen Anteil zu groß oder zu klein
 \cite[S.~4078\,f.]{kim2011}. Die Sektorbreiten selbst wurden nicht gemessen.
 
-Die aufgenommene Leistung steigt nahezu linear mit der Drehzahl, das Verhältnis
-$P_\mathrm{ein}/\omega$ bleibt bei \SIrange{43}{45}{\milli\newton\metre}. Den größten Teil
-macht also ein drehzahlunabhängiges Verlustmoment aus, etwa Lagerreibung und
+Die aufgenommene Leistung stieg nahezu linear mit der Drehzahl, das Verhältnis
+$P_\mathrm{ein}/\omega$ blieb bei \SIrange{43}{45}{\milli\newton\metre}. Den größten Teil
+macht demnach ein drehzahlunabhängiges Verlustmoment aus, etwa Lagerreibung und
 Hystereseverluste im Eisen. Das aus
 $i_q$ berechnete Moment $M = K_t\, i_q$ ($K_t = 1{,}5\,p\,\Psi = \SI{35,2}{\milli\newton\metre\per\ampere}$)
 liegt mit \SIrange{26}{32}{\milli\newton\metre} darunter. Die Differenz von
-\SIrange{0,9}{3,4}{\watt} enthält die Verluste in Motor und Endstufe sowie den Teil der
+\SIrange{0,9}{3,4}{\watt} enthält die Verluste in Motor und Leistungsstufe sowie den Teil der
 Steuerplatine, der aus dem Netzteil statt aus USB versorgt wird. Eine Messung im Stillstand,
 mit der sich dieser Anteil abziehen ließe, liegt nicht vor; die Aufteilung ist deshalb nur
 grob.

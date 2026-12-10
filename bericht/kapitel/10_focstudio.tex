@@ -3,10 +3,10 @@
 
 FOC Studio ist die Bedien- und Inbetriebnahmesoftware für den Antrieb am PC. Sie verbindet
 sich über einen \ac{CAN}-Adapter mit der Firmware und nutzt dafür das Protokoll \ac{FOCP}
-(\cref{sec:kom_focp}). Dieses Kapitel beschreibt die Anforderungen und das daraus
-abgeleitete Bedienkonzept (\cref{sec:fs_anforderungen}), die Architektur
-(\cref{sec:fs_architektur}), die Funktionen (\cref{sec:fs_funktionen}) sowie Tests und
-Auslieferung (\cref{sec:fs_tests}). Zielplattform ist Windows; die Version zum Abschluss der
+(\cref{sec:kom_focp}). Aus den Anforderungen wurde ein Bedienkonzept abgeleitet
+(\cref{sec:fs_anforderungen}), auf dem Architektur (\cref{sec:fs_architektur}) und
+Funktionen (\cref{sec:fs_funktionen}) aufbauen; Tests und Auslieferung beschreibt
+\cref{sec:fs_tests}. Zielplattform ist Windows; die Version zum Abschluss der
 Arbeit ist 0.1.0.
 
 % ---------------------------------------------------------------
@@ -31,8 +31,8 @@ zwei Bedienebenen:
 \end{itemize}
 
 Der Expertenmodus wird im Menü eingeschaltet und muss in einem Dialog mit Warnhinweis
-bestätigt werden. Ein Passwort gibt es nicht: Der Dialog soll ein versehentliches
-Umschalten verhindern, nicht ein absichtliches. Die Oberfläche ist auf Deutsch und Englisch
+bestätigt werden. Ein Passwort gibt es nicht, weil der Dialog ein versehentliches
+Umschalten verhindern soll, nicht ein absichtliches. Die Oberfläche ist auf Deutsch und Englisch
 verfügbar. Voreingestellt ist die Sprache des Systems.
 
 \subsection{Sicherheit in der Bedienung}
@@ -41,7 +41,7 @@ Für die Sicherheit am Aufbau gilt:
 
 \begin{itemize}
   \item \textbf{STOPP:} Der Knopf steht immer sichtbar in der Werkzeugleiste. Leertaste und
-    Esc sind anwendungsweite Shortcuts und lösen STOPP in jedem Fenster aus, auch in
+    Esc sind anwendungsweite Tastenkürzel und lösen STOPP in jedem Fenster aus, auch in
     Dialogen; der Knopf selbst nimmt keinen Fokus an. Die Leertaste betätigt deshalb keine
     anderen Knöpfe, und Esc schließt keine Dialoge. Bedient wird stattdessen über Alt mit dem
     unterstrichenen Buchstaben, Enter und Tab.
@@ -132,10 +132,10 @@ wiederholt; das Lesen zeigt den Wert, der tatsächlich im Antrieb steht.
 
 \subsection{Wahl der Plot-Bibliothek}
 
-Das Scope soll bis zu acht Signale mit 30\,fps darstellen. Zur Auswahl
+Das Scope soll bis zu acht Signale mit 30 Bildern je Sekunde darstellen. Zur Auswahl
 standen Qwt 6.3.0 \cite{sw_qwt} und JKQtPlotter 4.0.3 \cite{sw_jkqtplotter}. Beide wurden mit einem eigenen Messprogramm unter gleicher Last
 verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\hertz},
-\SI{2}{\second}), je Bild etwa 333 neue Punkte je Signal. Das Zeitbudget je Frame beträgt
+\SI{2}{\second}), je Bild etwa 333 neue Punkte je Signal. Das Zeitbudget je Bild beträgt
 \SI{33}{\milli\second} (\cref{tab:plotbench}).
 
 \begin{table}[H]
@@ -146,7 +146,7 @@ verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\he
   \small
   \begin{tabular}{@{}llrrr@{}}
     \toprule
-    Bibliothek & Einstellung & Plots & Frame-Zeit (Mittel) & fps \\
+    Bibliothek & Einstellung & Plots & Bildzeit (Mittel) & Bilder/s \\
     \midrule
     Qwt & Standard & 1 & \SI{43,2}{\milli\second} & \num{23,1} \\
     Qwt & \texttt{FilterPointsAggressive} & 1 & \SI{24,4}{\milli\second} & \num{30,3} \\
@@ -157,15 +157,15 @@ verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\he
   \end{tabular}
 \end{table}
 
-Nur Qwt erreicht 30\,fps, und nur mit \texttt{FilterPoints\-Aggressive}, das je Pixelspalte
-nur Minimum und Maximum zeichnet (Decimation).
+Nur Qwt erreicht 30 Bilder/s, und nur mit \texttt{FilterPoints\-Aggressive}, das je
+Pixelspalte nur Minimum und Maximum zeichnet.
 JKQtPlotter zeichnet jeden Punkt und lag um etwa den Faktor 60 über dem Budget; die
 Messreihe wurde dort abgebrochen, weil weitere Einstellungen daran nichts ändern konnten.
 Qwt braucht außerdem nur die Qt-Module Widgets, PrintSupport und Concurrent, JKQtPlotter
 zusätzlich Svg, Xml und OpenGL. Die Lizenzen beider Bibliotheken wären zulässig gewesen.
 
 Im Scope werden Kurven deshalb immer mit \texttt{FilterPointsAggressive} und ohne
-Antialiasing gezeichnet. Weil bei acht Plots das 95.~Perzentil der Frame-Zeit knapp über
+Antialiasing gezeichnet. Weil bei acht Plots das 95.~Perzentil der Bildzeit knapp über
 \SI{33}{\milli\second} liegt, wird zudem nur der sichtbare Tab neu gezeichnet.
 
 % ---------------------------------------------------------------
@@ -313,6 +313,6 @@ Programm eingebettet. Das Setup ist \SI{10,1}{\mega\byte} groß, das ZIP-Archiv
 \SI{13,3}{\mega\byte}. Geprüft wurde, dass das entpackte ZIP-Paket ohne Qt im \texttt{PATH}
 startet. Das Setup selbst wurde nicht ausgeführt.
 
-Offen sind zwei Punkte: Das Setup ist nicht signiert, Windows warnt deshalb beim ersten
-Start. Die Einheiten der Signale kommen aus der Protokolltabelle und werden nicht übersetzt
+Offen ist noch, dass das Setup nicht signiert ist, weshalb Windows beim ersten Start warnt.
+Außerdem kommen die Einheiten der Signale aus der Protokolltabelle und werden nicht übersetzt
 (etwa \texttt{rpm}, \texttt{degC}).

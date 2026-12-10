@@ -3,18 +3,17 @@
 
 Die Firmware der \ac{MA} überwacht die Unterspannung des Zwischenkreises, die Temperatur der
 Leistungsstufe und einen SafeState-Eingang. Für den Betrieb am Labornetzteil und für die Befunde des
-Hardware-Reviews \hwteil{Hardware-Review} reicht das nicht. Dieses Kapitel beschreibt die
-Funktionen, die dazu ergänzt wurden. Sie lassen sich in drei Gruppen teilen: Begrenzungen
-und Rücksetzungen im Regler (\cref{sec:schutz_regler}), störfestere Erfassung der Messgrößen
-(\cref{sec:schutz_erfassung}) und Abschaltungen bei Grenzwertverletzung
-(\cref{sec:schutz_spannung,sec:schutz_strom,sec:schutz_komm}).
+Hardware-Reviews \hwteil{Hardware-Review} reicht das nicht. Ergänzt wurden deshalb
+Begrenzungen und Rücksetzungen im Regler (\cref{sec:schutz_regler}), eine störfestere
+Erfassung der Messgrößen (\cref{sec:schutz_erfassung}) sowie Abschaltungen bei
+Grenzwertverletzung (\cref{sec:schutz_spannung,sec:schutz_strom,sec:schutz_komm}).
 
 Grenzwerte stehen als Parameter in \datei{config/} (\datei{foc\_config.m},
 \datei{foc\_cfg\_board\_\allowbreak carpediem.m}), die Änderungen am Modell führt je ein Skript
 aus, und \skript{test\_config} prüft die Werte. Funktionen im Modell sind im Profil
 \texttt{legacy\_f2838} abgeschaltet oder auf die Werte der \ac{MA} gesetzt; Überwachungen im
-C-Code laufen in der Simulation nicht. Der Äquivalenznachweis zum Altmodell ergibt deshalb
-weiterhin keine Abweichung. Nach jeder Änderung bestanden die \ac{MIL}-Tests, wo nötig nach
+C-Code laufen in der Simulation nicht, sodass der Äquivalenznachweis zum Altmodell
+weiterhin keine Abweichung ergibt. Nach jeder Änderung bestanden die \ac{MIL}-Tests, wo nötig nach
 einer neu aufgenommenen Baseline (\cref{sec:mil_baselines}), und der Build erzeugte keine
 neuen Compiler-Warnungen. \Cref{tab:schutz_uebersicht} fasst die Funktionen zusammen.
 
@@ -28,7 +27,7 @@ neuen Compiler-Warnungen. \Cref{tab:schutz_uebersicht} fasst die Funktionen zusa
     Funktion & Auslöser & Reaktion & Ort \\
     \midrule
     Grenzen Drehzahlregler & -- & $0 \le i_{q,\mathrm{ref}} \le \SI{0,1}{PU}$ & Modell \\
-    Integrator-Reset & Freemode; $|N_\mathrm{ref}| < \SI{20}{\per\minute}$ & I-Anteile auf null
+    Reset Integralanteile & Freemode; $|N_\mathrm{ref}| < \SI{20}{\per\minute}$ & Integralanteile auf null
       & Modell \\
     Überspannung & $U_\mathrm{dc} \ge \SI{30}{\volt}$, Hysterese \SI{1}{\volt}
       & Freemode, selbstrücksetzend & Modell \\
@@ -46,9 +45,9 @@ neuen Compiler-Warnungen. \Cref{tab:schutz_uebersicht} fasst die Funktionen zusa
 \end{table}
 
 Ein \emph{Trip} ist hier ein One-Shot-Trip der Trip-Zone \cite[Abschn.~26.9]{ti_f2838x_trm}
-in den ePWM-Modulen 6 bis 8: Er
-sperrt die Endstufe und bleibt gesetzt, bis die Firmware ihn löscht. Er setzt die Ausgänge A auf low und B auf high. Wegen der invertierten
-Low-Side-Eingänge des DRV8300DI sind damit beide Schalter jeder Phase aus, wie im Freemode.
+in den ePWM-Modulen 6 bis 8. Er sperrt die Leistungsstufe, bleibt gesetzt, bis die Firmware
+ihn löscht, und setzt die Ausgänge A auf low und B auf high. Wegen der invertierten
+Low-Side-Eingänge des DRV8300DI sind so beide Schalter jeder Phase aus, wie im Freemode.
 
 % ---------------------------------------------------------------
 \section{Begrenzung und Rücksetzen der Regler}
@@ -56,7 +55,7 @@ Low-Side-Eingänge des DRV8300DI sind damit beide Schalter jeder Phase aus, wie 
 
 \subsection{Grenzen des Drehzahlreglers}
 
-Im Modell der \ac{MA} ist der Ausgang des Drehzahlreglers, der Sollwert $i_{q,\mathrm{ref}}$,
+Im Altmodell ist der Ausgang des Drehzahlreglers, der Sollwert $i_{q,\mathrm{ref}}$,
 fest auf $-0{,}5 \le i_{q,\mathrm{ref}} \le 1$ in \ac{PU} begrenzt. Beide Grenzen sind jetzt
 Parameter (\texttt{ctrl\_limits.\allowbreak Iq\_min}, \texttt{ctrl\_limits.\allowbreak Iq\_max}). In den PID-Block
 tragen sie die Skripte \skript{foc\_param\_\allowbreak brake\_limit} und
@@ -81,19 +80,19 @@ bis die Solldrehzahl erreicht war; der gemessene Strom $i_q$ folgte mit
 
 Beide Grenzen lassen sich aus FOC Studio zur Laufzeit ändern (\cref{sec:kom_telem}).
 
-\subsection{Rücksetzen der Integratoren im Freemode}
+\subsection{Rücksetzen der Integralanteile im Freemode}
 
 Im Freemode ist die \ac{PWM} abgeschaltet, die Regler rechnen aber weiter. Der Integralanteil
 jedes Reglers summiert dabei die verbleibende Regelabweichung auf, bis er an seiner Grenze
 steht. Beim Freigeben gibt der Regler diesen Wert sofort aus.
 
-Beim Stromregler ist die Regelabweichung im Freemode der Restoffset der Strommessung. Die
-Integralanteile liefen dadurch bis an die Spannungsgrenze von $\pm\SI{1}{PU}$. Beim
+Beim Stromregler ist die Regelabweichung im Freemode der Restoffset der Strommessung, mit dem
+die Integralanteile bis an die Spannungsgrenze von $\pm\SI{1}{PU}$ liefen. Beim
 Freigeben entstand ein Stromstoß gegen die Sollrichtung, und der Rotor ruckte rückwärts. Beim
 Drehzahlregler blieb mit $i_{q,\min} = 0$ ein kleiner positiver Rest im Integralanteil
 stehen, den der Regler im Freemode als Sollwert ausgab (\cref{sec:mil_baselines}).
 
-Beide Regler werden deshalb im Freemode zurückgesetzt. Die Skripte
+Beide Regler werden nun im Freemode zurückgesetzt. Die Skripte
 \skript{foc\_speed\_\allowbreak pi\_reset} und \skript{foc\_current\_\allowbreak pi\_reset} stellen die PID-Blöcke
 auf einen externen Reset um, den das Freemode-Signal auslöst. Je Regler schaltet ein
 Parameter den Reset ein (\texttt{reset\_I\_\allowbreak freemode} und
@@ -118,7 +117,7 @@ Freigeben aus dem Stillstand, aufgezeichnet mit der Telemetrie (\SI{2}{\kilo\her
   \end{tabular}
 \end{table}
 
-Mit Reset steigt $i_q$ direkt auf die Obergrenze, und der Motor erreicht \SI{990}{\per\minute}
+Mit Reset stieg $i_q$ direkt auf die Obergrenze, und der Motor erreichte \SI{990}{\per\minute}
 nach \SI{175}{\milli\second}.
 
 \subsection{Sollwert-Totzone}
@@ -145,11 +144,11 @@ Grenze null. Nach dem Flashen zuckte der Motor bei Potentiometerstellung null ni
 Auf der Steuerplatine haben die Hall-Eingänge weder Filter noch Schmitt-Trigger
 \hwteil{Hardware-Review}. In einer Aufnahme von \SI{54}{\second} bei \SI{1000}{\per\minute}
 sprang die gemessene Drehzahl einmal für \SI{2,5}{\milli\second} auf den doppelten Wert.
-Das passt zu einem Störimpuls auf einer Hall-Leitung: Eine zusätzliche Flanke halbiert das
-gemessene Zeitintervall.
+Das passt zu einem Störimpuls auf einer Hall-Leitung, denn eine zusätzliche Flanke halbiert
+das gemessene Zeitintervall.
 
-Der C28x kann jeden digitalen Eingang qualifizieren \cite[Abschn.~15.4.3]{ti_f2838x_trm}:
-Ein Pegelwechsel gilt erst, wenn er in
+Der C28x kann jeden digitalen Eingang qualifizieren \cite[Abschn.~15.4.3]{ti_f2838x_trm};
+ein Pegelwechsel gilt dann erst, wenn er in
 mehreren aufeinanderfolgenden Abtastungen gleich ist. \skript{foc\_hall\_qualification}
 stellt die Eingänge GPIO24 bis GPIO26 auf sechs Abtastungen mit einer Abtastperiode von
 \SI{100}{\nano\second}. Das Fenster umfasst bei sechs Abtastungen fünf Abtastperioden
@@ -189,7 +188,7 @@ Drehzahl über dem \num{1,3}-fachen Median.
 Hochgerechnet aus dem einen Ereignis vorher wären ohne Qualifikation in \SI{10}{\minute}
 etwa elf Sprünge zu erwarten gewesen; das ist nur ein grober Anhalt. In beiden Läufen gab es je einen unzulässigen Übergang der Hall-Folge in
 den ersten \SI{0,35}{\second}, beim ersten Ruck des Anlaufs aus dem Stand. Im Lauf mit
-\SI{2000}{\per\minute} fällt ein weiterer in eine Lücke der Telemetrie, in der Hall-Wechsel
+\SI{2000}{\per\minute} fiel ein weiterer in eine Lücke der Telemetrie, in der Hall-Wechsel
 fehlen; er ist kein Sensorfehler.
 
 \begin{figure}[H]
@@ -207,17 +206,17 @@ Abtastfenster zu kurz, wird der Kondensator nicht vollständig geladen, und der 
 vom vorherigen Kanal ab. An den \ac{ADC}-Eingängen der Steuerplatine sind keine
 Kondensatoren bestückt, die die Ladung liefern könnten \hwteil{Hardware-Review}.
 
-Die Fenster im Modell der \ac{MA} lagen bei \SIrange{35}{75}{\nano\second}. Für die
+Die Fenster im Altmodell lagen bei \SIrange{35}{75}{\nano\second}. Für die
 Phasenströme waren es \SI{65}{\nano\second}, weniger als das Minimum von
 \SI{75}{\nano\second} bei 12 Bit und einer Quellimpedanz von höchstens \SI{50}{\ohm}
 \cite[Abschn.~7.11.2.3.5]{ti_f2838x_dm}. Die Offsetkalibrierung der Ströme
 verwendete außerdem ein anderes Fenster als die Messung. \skript{foc\_adc\_acquisition} setzt
 die Fenster einheitlich auf \SI{300}{\nano\second} für die Ströme (Messung und Kalibrierung)
 und auf \SI{1}{\micro\second} für die langsamen Kanäle Zwischenkreisspannung,
-Gate-Treiber-Spannung, Potentiometer und Temperatur. Die Strom-\ac{ISR} beginnt dadurch je
+Gatetreiberspannung, Potentiometer und Temperatur. Die Strom-\ac{ISR} beginnt dadurch je
 Wandlung etwa \SI{0,2}{\micro\second} später, bei einer Periode von \SI{50}{\micro\second}.
 
-Das Rauschen der Strommessung im Stillstand hat sich dadurch nicht messbar verringert: Die
+Das Rauschen der Strommessung im Stillstand hat sich dadurch nicht messbar verringert; die
 Standardabweichung lag vorher bei \SI{0,127}{\ampere} und \SI{0,139}{\ampere}, nachher bei
 \SI{0,140}{\ampere} und \SI{0,144}{\ampere} für $i_A$ und $i_B$. Ein Spektrum von $i_A$ zeigt
 breites Rauschen ohne ausgeprägte Linie. Eine unvollständige Ladung ist damit als Ursache
@@ -226,7 +225,7 @@ jetzt die Mindestwerte des Datenblatts einhalten.
 
 \subsection{Dritter Phasenstrom}
 
-Das Modell der \ac{MA} misst nur $i_A$ und $i_B$ und berechnet $i_C = -(i_A + i_B)$. Ein Fehler
+Das Altmodell misst nur $i_A$ und $i_B$ und berechnet $i_C = -(i_A + i_B)$. Ein Fehler
 in einem der beiden Strompfade, etwa eine Offsetdrift oder ein defekter Verstärker, fällt so
 nicht auf, verfälscht aber Regelung und Überstromschutz. Die Leistungsstufe misst auch
 $i_C$ \hwteil{Hardware-Review}.
@@ -234,8 +233,8 @@ $i_C$ \hwteil{Hardware-Review}.
 \skript{foc\_third\_current} liest $i_C$ über einen weiteren \ac{ADC}-Kanal ein, ausgelöst
 vom selben \ac{PWM}-Ereignis wie $i_A$ und $i_B$. Die Regelung verwendet weiterhin $i_A$ und
 $i_B$. Den Offset von $i_C$ bildet der C-Code in den ersten \SI{500}{\milli\second} nach dem
-Start. Damit bleibt die Offsetkalibrierung des Modells unverändert, und der
-Äquivalenznachweis ergibt weiter keine Abweichung. Gilt $|i_A + i_B + i_C| > \SI{3}{\ampere}$
+Start, sodass die Offsetkalibrierung des Modells unverändert bleibt und der
+Äquivalenznachweis weiter keine Abweichung ergibt. Gilt $|i_A + i_B + i_C| > \SI{3}{\ampere}$
 in 20 aufeinanderfolgenden Abtastungen (\SI{1}{\milli\second}), löst die Firmware einen Trip
 aus und meldet den Fehler \enquote{Stromsumme}. Die Grenze liegt bei etwa \SI{5}{\percent}
 von \SI{1}{PU} und beim Dreifachen des größten gemessenen Betrags der Summe
@@ -257,7 +256,7 @@ von \SI{1}{PU} und beim Dreifachen des größten gemessenen Betrags der Summe
   \end{tabular}
 \end{table}
 
-Im Lauf korrelieren das gemessene $i_C$ und $-(i_A + i_B)$ mit \num{0,945}
+Im Lauf korrelierten das gemessene $i_C$ und $-(i_A + i_B)$ mit \num{0,945}
 (\cref{fig:strom_c}). Der Mittelwert der Summe im Stillstand stammt aus dem Restoffset von
 $i_A$ und $i_B$ nach der Kalibrierung im Modell.
 
@@ -277,7 +276,7 @@ $i_A$ und $i_B$ nach der Kalibrierung im Modell.
 
 Die Leistungsstufe hat weder Bremschopper noch Überspannungsklemme
 \hwteil{Hardware-Review}. Steigt die Zwischenkreisspannung, etwa durch Rückspeisung oder eine
-Fehleinstellung am Netzteil, muss die Firmware die Endstufe abschalten.
+Fehleinstellung am Netzteil, muss die Firmware die Leistungsstufe abschalten.
 \skript{foc\_overvoltage} ergänzt dazu den \block{Input Controller}, der die
 Zwischenkreisspannung bereits für die Unterspannung auswertet. Ein \block{Relay}-Block setzt das
 Signal \texttt{Overvoltage\_Sig} bei $U_\mathrm{dc} \ge \SI{30}{\volt}$ und löscht es bei
@@ -314,11 +313,11 @@ freigegebenem Motor von \SI{24}{\volt} auf \SI{31}{\volt} erhöht und wieder ges
   \end{tabular}
 \end{table}
 
-Die Firmware misst etwa \SI{0,33}{\volt} mehr als das Multimeter an den Klemmen. Abgeschaltet
-wird also schon bei etwa \SI{29,7}{\volt} an den Klemmen.
+Da die Firmware etwa \SI{0,33}{\volt} mehr misst als das Multimeter an den Klemmen, wird
+schon bei etwa \SI{29,7}{\volt} an den Klemmen abgeschaltet.
 
 Der \block{Input Controller} läuft mit einer Abtastzeit von \SI{0,2}{\second}. Das genügt,
-solange der Antrieb nicht bremst ($i_{q,\min} = 0$) und damit keine Energie in den
+solange der Antrieb nicht bremst ($i_{q,\min} = 0$) und so keine Energie in den
 Zwischenkreis zurückspeist. Gegen Rückspeisung beim Bremsen ist diese Abtastung zu langsam;
 ein solcher Schutz gehört in die Hardware \hwteil{Hardware-Review}. Eine Abschaltung
 während eines Laufs wurde nicht geprüft, weil das Labornetzteil die dabei mögliche
@@ -341,12 +340,12 @@ $\pm\SI{0,5}{\volt}$ aber wechseln. Eine Hysterese wie bei der Überspannung lie
 
 \subsection{Aufbau}
 
-Der Gate-Treiber DRV8300 überwacht den Strom nicht selbst, und eine Abschaltung in Hardware
+Der Gatetreiber DRV8300 überwacht den Strom nicht selbst, und eine Abschaltung in Hardware
 ist auf der Steuerplatine nur für $i_B$ möglich \hwteil{Hardware-Review}. Der Überstromschutz
 besteht deshalb aus zwei Pfaden mit derselben Schwelle von \SI{15}{\ampere} je Phase.
 Die Schwelle liegt unter dem Nennstrom des Motors (\SI{17,6}{\ampere}) und bei der Hälfte
 des Grenzwerts der Leistungsstufe (\SI{30}{\ampere}); ein Betrieb mit Nennmoment ist mit
-dieser Einstellung also nicht möglich. Sie liegt aber deutlich über der
+dieser Einstellung nicht möglich. Sie liegt aber deutlich über der
 Stromgrenze von \SI{5,6}{\ampere} während der Inbetriebnahme, sodass kurze Spitzen beim
 Anlauf, gemessen bis etwa \SI{7}{\ampere} (\cref{sec:fs_funktionen}), nicht auslösen.
 
@@ -368,7 +367,7 @@ der CPU.
 \paragraph{Software-Pfad für alle drei Phasen.} In der Strom-\ac{ISR} (\SI{20}{\kilo\hertz})
 vergleicht der C-Code die Beträge von $i_A$, $i_B$ und $i_C$ mit der Schwelle und löst
 denselben Trip per Software aus. Dieser Pfad ist erst \SI{500}{\milli\second} nach dem Start
-aktiv, nach der Offsetkalibrierung (\emph{Scharfschalten}, Arming). Seine Schwelle ist aus FOC
+aktiv, nach der Offsetkalibrierung (\emph{Scharfschalten}). Seine Schwelle ist aus FOC
 Studio änderbar; die des Komparators ist fest einkompiliert.
 
 Beide Pfade melden den Fehler über \ac{FOCP}, und der Antrieb geht in den Fehlerzustand. Eine
@@ -383,22 +382,23 @@ One-Shot-Trips als Block anbietet. Die Einstellungen von Komparator, X-BAR und T
 \subsection{Verhalten beim Start}
 
 Beim Hochlaufen der Versorgung spricht CMPSS3 an, ohne dass Strom fließt; beide Latch-Bits des
-Komparators (COMPHLATCH, COMPLLATCH) sind danach gesetzt. Der Antrieb meldete deshalb nach jedem Neustart einen
-Überstrom. Die Firmware löscht einen gespeicherten Hardware-Trip daher einmal beim
+Komparators (COMPHLATCH, COMPLLATCH) sind danach gesetzt, und der Antrieb meldete nach jedem
+Neustart einen Überstrom. Die Firmware löscht einen gespeicherten Hardware-Trip daher einmal beim
 Scharfschalten, \SI{500}{\milli\second} nach dem Start, unter denselben Bedingungen wie bei
 der Quittierung. Spricht der Komparator dann noch an, bleibt der Trip gespeichert.
 
 Zusätzlich gibt die Firmware den Freemode aus, solange ein Trip gespeichert ist und bis zum
-Scharfschalten. Der Grund ist der Potentiometerbetrieb: Dort ist der Freemode sonst aus, und
-die Regler laufen weiter, während der Trip die Brücke sperrt. Ihre Integralanteile laufen
+Scharfschalten. Grund ist der Potentiometerbetrieb, in dem der Freemode sonst aus ist und die
+Regler weiterlaufen, während der Trip die Brücke sperrt. Ihre Integralanteile laufen
 dabei auf, und nach dem Löschen liegt die aufgelaufene Spannung sofort an der Wicklung. Mit
 einer Diagnosevariante der Firmware wurde in diesem Fall beim Löschen ein Strom von
 \SI{27}{\ampere} in Phase C gemessen; der Software-Pfad schaltete ab. Mit dem Freemode
 starten die Regler nach dem Löschen aus dem zurückgesetzten Zustand
-(\cref{sec:schutz_regler}). Wurde zuerst das Netzteil und dann USB eingeschaltet, meldete der Antrieb danach
-\enquote{Bereit}, ohne Fehler und ohne Quittierung. In umgekehrter Reihenfolge kam zunächst
-kein Rahmen an: \ac{CAN} war im Bus-off, weil der Transceiver noch nicht versorgt war. Nach dem Einschalten von Auto-Bus-On
-(\cref{sec:kom_focp}) war der Antrieb auch in dieser Reihenfolge bereit. Der größte Strom bis zum Scharfschalten betrug \SI{0,63}{\ampere}.
+(\cref{sec:schutz_regler}). Wurde zuerst das Netzteil und dann USB eingeschaltet, meldete der
+Antrieb anschließend \enquote{Bereit}, ohne Fehler und ohne Quittierung. In umgekehrter
+Reihenfolge kam zunächst kein Rahmen an, weil der Transceiver noch unversorgt und \ac{CAN}
+deshalb im Bus-off war; nach dem Einschalten von Auto-Bus-On (\cref{sec:kom_focp}) meldete
+der Antrieb auch in dieser Reihenfolge \enquote{Bereit}. Der größte Strom bis zum Scharfschalten betrug \SI{0,63}{\ampere}.
 
 \subsection{Nachweis auf der Hardware}
 
@@ -408,22 +408,22 @@ Abschaltung auslöst.
 \paragraph{Software-Pfad.} Mit einer Schwelle von \SI{2}{\ampere} schaltete die Firmware
 direkt nach der Freigabe mit \enquote{Überstrom (SW)} ab, bevor der Motor anlief. Der
 größte Strom in der Telemetrie betrug \SI{0,59}{\ampere}. Der Strom überschritt die Schwelle
-also innerhalb einer Telemetrieperiode von \SI{0,5}{\milli\second} und wurde in der
+demnach innerhalb einer Telemetrieperiode von \SI{0,5}{\milli\second} und wurde in der
 Strom-\ac{ISR} abgeschaltet, bevor die Telemetrie ihn erfasste.
 
 \paragraph{Hardware-Pfad.} Je eine Schwelle des Komparators wurde in einer Testvariante auf
 etwa \SI{3}{\ampere} gesenkt, die andere blieb bei \SI{15}{\ampere}. Vor jedem Anlauf wurden
 die Latch-Bits über \ac{JTAG} gelöscht. In beiden Varianten schaltete die Firmware mit
 \enquote{Überstrom (HW)} ab, und danach war jeweils nur das Latch-Bit der abgesenkten Seite
-gesetzt. Beide Komparatorseiten lösen also getrennt aus, und der Pfad vom Komparator bis zur
-Trip-Zone funktioniert. Welches Stromsignal der Komparator vergleicht, klärt das nicht. Am Oszilloskop schaltete nach dem Trip keines der beiden Gates von Phase A
+gesetzt. Damit ist gezeigt, dass beide Komparatorseiten getrennt auslösen und der Pfad vom
+Komparator bis zur Trip-Zone funktioniert. Welches Stromsignal der Komparator vergleicht, klärt das nicht. Am Oszilloskop schaltete nach dem Trip keines der beiden Gates von Phase A
 mehr, die Phase war hochohmig.
 
 \paragraph{Offener Befund.} Die Seite für positiven Strom löste auch aus, wenn der in der
 Mitte der \ac{PWM}-Periode abgetastete Strom $i_B$ höchstens \SI{0,47}{\ampere} erreichte.
 Ein längerer Digitalfilter bis \SI{3,2}{\micro\second} änderte daran nichts; mit
 \SI{3,2}{\micro\second} kam der Trip sogar, bevor nennenswerter Strom floss. Kurze
-Schaltspitzen erklären das also nicht. Auffällig ist, dass die Auslöserichtung in allen
+Schaltspitzen erklären das nicht. Auffällig ist, dass die Auslöserichtung in allen
 Versuchen mit Stromfluss zu $i_A$ passt, nicht zu $i_B$. Ob CMPSS3 tatsächlich das Signal
 von $i_B$ vergleicht, ist deshalb nicht geklärt. Zu prüfen sind die Zuordnung der
 Steckerpins zu den \ac{ADC}-Eingängen \hwteil{Steuerplatine}, eine Messung an ISENB und die
