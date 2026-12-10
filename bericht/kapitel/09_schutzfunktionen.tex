@@ -45,7 +45,8 @@ neuen Compiler-Warnungen. \Cref{tab:schutz_uebersicht} fasst die Funktionen zusa
   \end{tabularx}
 \end{table}
 
-Ein \emph{Trip} ist hier ein One-Shot-Trip der Trip-Zone in den ePWM-Modulen 6 bis 8: Er
+Ein \emph{Trip} ist hier ein One-Shot-Trip der Trip-Zone \cite[Abschn.~26.9]{ti_f2838x_trm}
+in den ePWM-Modulen 6 bis 8: Er
 sperrt die Endstufe und bleibt gesetzt, bis die Firmware ihn löscht. Er setzt die Ausgänge A auf low und B auf high. Wegen der invertierten
 Low-Side-Eingänge des DRV8300DI sind damit beide Schalter jeder Phase aus, wie im Freemode.
 
@@ -147,14 +148,20 @@ sprang die gemessene Drehzahl einmal für \SI{2,5}{\milli\second} auf den doppel
 Das passt zu einem Störimpuls auf einer Hall-Leitung: Eine zusätzliche Flanke halbiert das
 gemessene Zeitintervall.
 
-Der C28x kann jeden digitalen Eingang qualifizieren: Ein Pegelwechsel gilt erst, wenn er in
+Der C28x kann jeden digitalen Eingang qualifizieren \cite[Abschn.~15.4.3]{ti_f2838x_trm}:
+Ein Pegelwechsel gilt erst, wenn er in
 mehreren aufeinanderfolgenden Abtastungen gleich ist. \skript{foc\_hall\_qualification}
 stellt die Eingänge GPIO24 bis GPIO26 auf sechs Abtastungen mit einer Abtastperiode von
-\SI{100}{\nano\second}. Impulse kürzer als $5 \cdot \SI{100}{\nano\second} =
+\SI{100}{\nano\second}. Das Fenster umfasst bei sechs Abtastungen fünf Abtastperioden
+\cite[Tab.~15-5]{ti_f2838x_trm}; Impulse kürzer als $5 \cdot \SI{100}{\nano\second} =
 \SI{500}{\nano\second}$ werden verworfen. Bei \SI{6000}{\per\minute} liegen zwischen zwei
 Hall-Flanken mindestens \SI{400}{\micro\second}. Die Qualifikation verzögert jede Flanke um etwa
 \SI{0,5}{\micro\second}, also um \SI{0,125}{\percent} dieses Abstands. Die Abtastperiode gilt für
-GPIO24 bis GPIO31 gemeinsam, also auch für den SafeState-Eingang GPIO30.
+GPIO24 bis GPIO31 gemeinsam, da sie nur in Gruppen von acht Eingängen einstellbar ist
+\cite[Abschn.~15.4.3]{ti_f2838x_trm}, also auch für den SafeState-Eingang GPIO30. Die
+Qualifikation ist eine reine Softwaremaßnahme; sie ersetzt nicht die üblichen
+hardwareseitigen Störschutzmaßnahmen wie getrennt geführte, verdrillte Signalleitungen und
+Eingangsfilter \cite[S.~306]{schroeder2021}.
 
 Geprüft wurde mit je \SI{10}{\minute} Lauf bei \SI{1000}{\per\minute} und
 \SI{2000}{\per\minute} (\cref{tab:hall_lauf,fig:hall_lauf}). Als Sprung gilt eine gemessene
@@ -202,7 +209,8 @@ Kondensatoren bestückt, die die Ladung liefern könnten \hwteil{Hardware-Review
 
 Die Fenster im Modell der \ac{MA} lagen bei \SIrange{35}{75}{\nano\second}. Für die
 Phasenströme waren es \SI{65}{\nano\second}, weniger als das Minimum von
-\SI{75}{\nano\second} laut Datenblatt bei 12 Bit. Die Offsetkalibrierung der Ströme
+\SI{75}{\nano\second} bei 12 Bit und einer Quellimpedanz von höchstens \SI{50}{\ohm}
+\cite[Abschn.~7.11.2.3.5]{ti_f2838x_dm}. Die Offsetkalibrierung der Ströme
 verwendete außerdem ein anderes Fenster als die Messung. \skript{foc\_adc\_acquisition} setzt
 die Fenster einheitlich auf \SI{300}{\nano\second} für die Ströme (Messung und Kalibrierung)
 und auf \SI{1}{\micro\second} für die langsamen Kanäle Zwischenkreisspannung,
@@ -350,8 +358,9 @@ Ruhepegel des Messverstärkers (\ac{ADC}-Wert 2048), der Empfindlichkeit von
   \mathit{DAC} = 2048 \pm \SI{15}{\ampere} \cdot \SI{0,03}{\volt\per\ampere} \cdot
   \frac{4096}{\SI{3,36}{\volt}} = 2597 \text{ bzw. } 1499\,.
 \end{equation}
-Ein Digitalfilter von etwa \SI{1}{\micro\second} unterdrückt das Klingeln an den
-Schaltflanken. Der Ausgang des Komparators löst über die ePWM-X-BAR in allen drei
+Ein Digitalfilter von etwa \SI{1}{\micro\second} \cite[Abschn.~22.5]{ti_f2838x_trm}
+unterdrückt das Klingeln an den Schaltflanken. Der Ausgang des Komparators löst über die
+ePWM-X-BAR \cite[Abschn.~17.2.1]{ti_f2838x_trm} in allen drei
 \ac{PWM}-Modulen asynchron einen gespeicherten Trip aus. Der Pfad arbeitet ohne Beteiligung
 der CPU.
 

@@ -66,8 +66,8 @@ FOC Studio besteht aus zwei Teilen (\cref{fig:fs_architektur}):
     hängt nicht von Qt ab. Dadurch lässt er sich ohne Oberfläche testen und auch in
     Kommandozeilenwerkzeugen wie \skript{focp\_test} verwenden, mit dem die Hardwaretests
     in \cref{ch:schutz} skriptgesteuert ausgeführt wurden.
-  \item \textbf{Oberfläche} (\datei{host/studio}): Qt~6 Widgets mit der Plot-Bibliothek
-    Qwt. Die Klasse \texttt{DriveController} fragt den Kern alle \SI{33}{\milli\second} ab und hält
+  \item \textbf{Oberfläche} (\datei{host/studio}): Qt~6 Widgets \cite{sw_qt} mit der
+    Plot-Bibliothek Qwt \cite{sw_qwt}. Die Klasse \texttt{DriveController} fragt den Kern alle \SI{33}{\milli\second} ab und hält
     einen Schnappschuss des Antriebszustands, aus dem alle Seiten lesen.
 \end{itemize}
 
@@ -107,7 +107,7 @@ Umsetzungen:
 
 \begin{itemize}
   \item \textbf{gs\_usb:} für den im Labor verwendeten Adapter CANable mit der Firmware
-    candleLight. Unter Windows wird der Adapter über den Standardtreiber WinUSB
+    candleLight \cite{sw_candlelight}. Unter Windows wird der Adapter über den Standardtreiber WinUSB
     angesprochen; eine Treiberinstallation ist nicht nötig. Das Protokoll besteht aus vier
     Control Requests und Bulk-Rahmen von \SI{20}{Byte} und wurde nach seiner Beschreibung
     neu umgesetzt. Die vorhandene Bibliothek \texttt{candle\_api} wurde nicht verwendet, weil
@@ -133,7 +133,7 @@ wiederholt; das Lesen zeigt den Wert, der tatsächlich im Antrieb steht.
 \subsection{Wahl der Plot-Bibliothek}
 
 Das Scope soll bis zu acht Signale mit 30\,fps darstellen. Zur Auswahl
-standen Qwt und JKQtPlotter. Beide wurden mit einem eigenen Messprogramm unter gleicher Last
+standen Qwt 6.3.0 \cite{sw_qwt} und JKQtPlotter 4.0.3 \cite{sw_jkqtplotter}. Beide wurden mit einem eigenen Messprogramm unter gleicher Last
 verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\hertz},
 \SI{2}{\second}), je Bild etwa 333 neue Punkte je Signal. Das Zeitbudget je Frame beträgt
 \SI{33}{\milli\second} (\cref{tab:plotbench}).
@@ -306,7 +306,7 @@ die Hardwarezugriffe durch Stubs. So ließen sich die Schutzfunktionen im C-Code
 
 \subsection{Auslieferung}
 
-FOC Studio wird mit CPack als Windows-Installer (NSIS) und als ZIP-Archiv für die Nutzung
+FOC Studio wird mit CPack \cite{sw_cpack} als Windows-Installer (NSIS) und als ZIP-Archiv für die Nutzung
 ohne Installation gepackt. Die benötigten Qt-Bibliotheken kopiert \texttt{windeployqt} in
 das Paket, die Laufzeitbibliothek von MSVC wird mitgeliefert. Die Übersetzungen sind in das
 Programm eingebettet. Das Setup ist \SI{10,1}{\mega\byte} groß, das ZIP-Archiv

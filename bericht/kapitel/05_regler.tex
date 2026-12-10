@@ -29,7 +29,8 @@ Die Strecke des Stromregelkreises einer Achse besteht aus der Statorwicklung
   G_i(s) = \frac{1/R_s}{1 + s\,L/R_s} \cdot \frac{1}{1 + s\,\sigma},
   \qquad \sigma = 1{,}5\,T_s .
 \end{equation}
-Ausgelegt wird ein \ac{PI}-Regler $K_p\,(1 + 1/(s T_n))$ nach dem Betragsoptimum. Die
+Ausgelegt wird ein \ac{PI}-Regler $K_p\,(1 + 1/(s T_n))$ nach dem Betragsoptimum
+\cite[S.~46--49]{schroeder2021}. Die
 Nachstellzeit kompensiert die elektrische Zeitkonstante, die Verstärkung ergibt sich aus der
 verbleibenden Totzeit:
 \begin{equation}
@@ -43,7 +44,9 @@ $f_c \approx 1/(2\pi \cdot 2\sigma)$. Da der Motor Oberflächenmagnete hat
 
 Unter der Annahme, dass der Stromregelkreis gegenüber dem Drehzahlkreis schnell ist, reduziert
 sich die Strecke auf das mechanische System mit Drehmomentkonstante $K_t = 1{,}5\,p\,\Psi$ und
-Trägheitsmoment $J$:
+Trägheitsmoment $J$. Die Drehmomentkonstante folgt aus der Drehmomentgleichung der
+PM-Synchronmaschine, deren Reluktanzterm bei $L_d = L_q$ entfällt
+\cite[S.~950\,f., Gl.~(6.442) und (6.443)]{schroeder2021}:
 \begin{equation}
   G_n(s) = \frac{K_t}{J\,s}.
 \end{equation}
@@ -52,12 +55,15 @@ Nachstellzeit als Vielfaches von deren Kehrwert:
 \begin{equation}
   K_p = \frac{J\,\omega_c}{K_t}, \qquad T_n = \frac{4}{\omega_c}.
 \end{equation}
-Der Faktor 4 ergibt ohne Berücksichtigung der Totzeiten eine Phasenreserve von etwa
+Das entspricht dem symmetrischen Optimum mit dem Parameter $a = T_n\,\omega_c = 4$
+\cite[S.~60--66]{schroeder2021}. Der Faktor 4 ergibt ohne Berücksichtigung der Totzeiten eine Phasenreserve von etwa
 \SI{76}{\degree}; Abtastung und Messtotzeit der Hall-Auswertung verringern sie. Das Überschwingen auf einen
 Sollwertsprung liegt wegen der Nullstelle des \ac{PI}-Reglers dennoch bei etwa
 \SI{15}{\percent}. Gewählt ist $f_c = \SI{5}{\hertz}$. Mehr ist nicht sinnvoll, weil die Drehzahl aus den
 Hall-Signalen gewonnen wird, die bei vier Polpaaren nur 24 Flanken je Umdrehung liefern. Bei \SI{200}{\per\minute} liegen zwischen zwei Flanken
-\SI{12,5}{\milli\second}, was wie eine zusätzliche Messtotzeit wirkt.
+\SI{12,5}{\milli\second}, was wie eine zusätzliche Messtotzeit wirkt: Die Drehzahl wird aus
+der Zeit zwischen zwei Flanken bestimmt, und eine längere Messzeit wirkt als Totzeit im
+Rückführkanal \cite[S.~281\,f.]{schroeder2021}.
 
 \subsection{Umrechnung in normierte Größen}
 
@@ -76,7 +82,9 @@ werden deshalb in \skript{foc\_pu\_system} aus der Signalkette abgeleitet:
       \approx \SI{56,0}{\ampere}.
     \end{equation}
   \item \textbf{Spannung:} Die Raumzeigermodulation setzt eine normierte Stellgröße von 1 in
-    die Strangspannung $U_\mathrm{dc}/\sqrt{3}$ um, also
+    die Strangspannung $U_\mathrm{dc}/\sqrt{3}$ um. Das ist die um $2/\sqrt{3}$ erhöhte
+    Grenze der symmetrierten Modulation gegenüber $U_\mathrm{dc}/2$ bei reiner
+    Sinus-Dreieck-Modulation \cite[S.~602\,f.]{schroeder2021}, also
     $U_\mathrm{base} = \SI{24}{\volt}/\sqrt{3} \approx \SI{13,86}{\volt}$.
 \end{itemize}
 
@@ -396,7 +404,7 @@ Die Zeitverläufe lassen sich physikalisch nachvollziehen:
     in der die Regelung noch nicht arbeitet.
   \item \textbf{$d$-Spannung:} $u_d$ wird mit steigender Drehzahl negativ ($-0{,}015$ bei
     \SI{0,13}{PU}, $-0{,}030$ bei \SI{0,25}{PU}), wie es die Verkopplung
-    $u_d \approx -\omega L i_q$ verlangt.
+    $u_d \approx -\omega L i_q$ verlangt \cite[S.~949, Gl.~(6.433) und (6.434)]{schroeder2021}.
 \end{itemize}
 
 Damit erfüllt der Stand P1b.1 die Erwartungen sowohl in den Kennzahlen als auch in den
@@ -460,12 +468,15 @@ Bei den Sprüngen nach oben geht $i_q$ sofort an die Obergrenze von \SI{5,6}{\am
 Antrieb beschleunigt also mit dem größten zugelassenen Moment, die Anstiegszeit ist durch
 $i_{q,\max}$ bestimmt und nicht durch die Reglerauslegung. Nach Erreichen der Solldrehzahl schwingt
 die Drehzahl über, beim Sprung von 1000 auf \SI{2000}{\per\minute} mit \SI{12,4}{\percent}
-deutlich stärker als beim Anlauf, obwohl die Anstiegszeiten fast gleich sind. Der PID-Block
+deutlich stärker als beim Anlauf, obwohl die Anstiegszeiten fast gleich sind. Überschwingen nach
+dem Betrieb an der Stellbegrenzung ist ein typisches Windup-Phänomen von PI-Reglern
+\cite[S.~161]{schroeder2021}. Der PID-Block
 hält den Integralanteil an der Grenze zwar per Clamping fest; der dabei erreichte Wert muss
 aber erst wieder abgebaut werden. Eine mögliche Ursache für den Unterschied ist der Startwert
 des Integralanteils: Beim Anlauf ist er durch den Reset im Freemode null, beim zweiten Sprung
 hat er schon den stationären Wert. Untersucht wurde das nicht. Back-Calculation statt
-Clamping oder eine Sollwertrampe (\texttt{spd.ramp}) würde das Überschwingen verringern.
+Clamping oder eine Sollwertrampe (\texttt{spd.ramp}) als Führungsgrößenfilter
+\cite[S.~181]{schroeder2021} würde das Überschwingen verringern.
 
 Bei den Sprüngen nach unten kann der Regler wegen $i_{q,\min} = 0$ nicht bremsen
 (\cref{sec:schutz_regler}). Der Motor läuft durch Reibung aus. Die Werte in diesen Zeilen
@@ -476,8 +487,8 @@ Hall-Flanken den Timeout der Hall-Periodenmessung; untersucht wurde das nicht.
 
 In allen Beharrungszuständen ist die bleibende Abweichung praktisch null (höchstens
 \SI{0,1}{\per\minute}), wie es der Integralanteil erwarten lässt. Die Schwankung der Drehzahl (\SI{13,5}{\per\minute} bei
-\SI{1000}{\per\minute}, \SI{27,2}{\per\minute} bei \SI{2000}{\per\minute}) stammt aus der
-Drehzahlberechnung aus den Hall-Flanken.
+\SI{1000}{\per\minute}, \SI{27,2}{\per\minute} bei \SI{2000}{\per\minute}) stammt vermutlich
+aus der Drehzahlberechnung aus den Hall-Flanken (\cref{tab:regler_hw_kennlinie}).
 
 \subsection{Drehzahlbereich}
 
@@ -508,8 +519,11 @@ gemittelt; die Stromaufnahme des Netzteils wurde am Netzteil abgelesen
 
 Im ganzen Bereich liegt der Mittelwert der Drehzahl auf \SI{0,1}{\per\minute} genau beim
 Sollwert. Die Standardabweichung wächst proportional zur Drehzahl und beträgt
-\SIrange{1,3}{1,6}{\percent} des Sollwerts, passend zur festen Winkelauflösung der Hall-Sensoren von
-sechs Flanken je elektrischer Umdrehung.
+\SIrange{1,3}{1,6}{\percent} des Sollwerts. Eine konstante relative Streuung passt zu ungleich
+breiten Hall-Sektoren: Die Firmware berechnet die Drehzahl aus der Zeit je Sektor und nimmt
+dabei an, dass die Sensoren genau \SI{120}{\degree} elektrisch auseinanderliegen. Weicht ihre
+Lage davon ab, ist jeder Einzelwert um einen festen Anteil zu groß oder zu klein
+\cite[S.~4078\,f.]{kim2011}. Die Sektorbreiten selbst wurden nicht gemessen.
 
 Die aufgenommene Leistung steigt nahezu linear mit der Drehzahl, das Verhältnis
 $P_\mathrm{ein}/\omega$ bleibt bei \SIrange{43}{45}{\milli\newton\metre}. Den größten Teil

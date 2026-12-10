@@ -71,7 +71,7 @@ Die für die Firmware wichtigen Peripherien sind in \cref{tab:peripherie} zusamm
 Die drei Brückenzweige werden von ePWM6 bis ePWM8 angesteuert, mit \SI{20}{\kilo\hertz}
 im Up-Down-Zählbetrieb (mittensymmetrische \ac{PWM}). Die Totzeit erzeugt der Gatetreiber,
 nicht der Mikrocontroller. Eine Besonderheit des DRV8300\textbf{DI} ist, dass er die
-Low-Side-Eingänge INLx invertiert. Der Mikrocontroller gibt deshalb auf ePWMxA und ePWMxB
+Low-Side-Eingänge INLx invertiert \cite[Abschn.~5]{ti_drv8300}. Der Mikrocontroller gibt deshalb auf ePWMxA und ePWMxB
 dasselbe Signal aus. ePWM6 startet zugleich die Wandlung der Phasenströme, und zwar dann,
 wenn die Low-Side-Schalter leiten und die Shunts den Strom sehen. Der Interrupt am Ende
 dieser Wandlung ruft die Stromregelung auf. Damit ist die Stromregelung fest an die
@@ -188,7 +188,8 @@ Das Modell gliedert sich in folgende Subsysteme:
   \item[\block{Torque Controller}] Die eigentliche \ac{FOC}. Sie wird alle
     \SI{50}{\micro\second} von der \ac{ISR} des \ac{ADC} aufgerufen und umfasst
     Stromerfassung und Skalierung, Lage und Drehzahl aus den Hall-Signalen, Clarke- und
-    Park-Transformation, \acs{PI}-Stromregler für $d$ und $q$,
+    Park-Transformation \cite[S.~405--409, Gl.~(4.4)--(4.19)]{schroeder2021},
+    \acs{PI}-Stromregler für $d$ und $q$,
     Spannungsbegrenzung (\enquote{DQ-Limiter}), inverse Park-Transformation,
     Raumzeigermodulation und Umrechnung in Vergleichswerte der ePWM-Module.
   \item[\block{Inverter and Motor -- Plant Model}] Streckenmodell aus Wechselrichter
@@ -326,7 +327,8 @@ Die beiden Stromregler im \block{Torque Controller} haben denselben Fehler im
 Integralanteil. Dazu kommen zwei weitere Eingriffe: Der Proportionalbeiwert ist als
 \texttt{Kp\_i - 0.0002} eingetragen, offenbar eine Handkorrektur, und der Reglerausgang ist
 auf $[0, 1]$ begrenzt. Im Betrieb braucht die $d$-Achse aber eine negative Spannung, etwa
-$u_d \approx -\omega L i_q$. Die Begrenzung verhindert das.
+$u_d \approx -\omega L i_q$ \cite[S.~949, Gl.~(6.433) und (6.434)]{schroeder2021}. Die
+Begrenzung verhindert das.
 
 Ob \texttt{UseKiTs} bedeutet, dass der eingetragene Wert bereits $K_i T_s$ ist, oder dass der
 Block intern mit $T_s$ multipliziert, ändert nur die Größe des Fehlers. In beiden Lesarten

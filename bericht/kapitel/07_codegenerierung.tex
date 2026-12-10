@@ -112,7 +112,8 @@ Zwei Punkte daraus waren für die Inbetriebnahme wichtig:
   \item \textbf{Totzeit:} Der Treiber DRV8300DI invertiert den Low-Side-Eingang. Mit B = A
     werden High- und Low-Side deshalb komplementär angesteuert, ohne dass der
     Mikrocontroller eine Totzeit einfügt. Die Verriegelung kommt allein aus der
-    internen Totzeit des Treibers, laut Datenblatt fest \SI{200}{\nano\second}. Wie groß diese tatsächlich ist, zeigt die Messung in
+    internen Totzeit des Treibers, laut Datenblatt fest \SI{200}{\nano\second}
+    \cite[Abschn.~1 und 5]{ti_drv8300}. Wie groß diese tatsächlich ist, zeigt die Messung in
     \cref{sec:codegen_gates}.
 \end{itemize}
 
@@ -180,8 +181,11 @@ $\pm\SI{25}{\nano\second}$):
 
 PWM-Frequenz, Komplementärbetrieb und Gate-Pegel entsprechen damit dem, was die Prüfung des
 Codes erwarten lässt. Die Totzeit des Treibers ist aber unsymmetrisch. Beim Übergang von
-Low- auf High-Side beginnt der Anstieg von GHA, während GLA noch über der typischen
-Schwellspannung von Leistungs-MOSFETs von etwa \SIrange{2}{3}{\volt} liegt.
+Low- auf High-Side beginnt der Anstieg von GHA, während GLA noch bei etwa
+\SIrange{3}{4}{\volt} liegt. Das ist mehr als die Schwellspannung der auf dem \ac{EVM}
+bestückten MOSFETs CSD19532Q5B \cite{ti_slvc817} von \SIrange{2,2}{3,2}{\volt}
+\cite[Abschn.~5.1]{ti_csd19532q5b}; der Low-Side-MOSFET kann zu diesem Zeitpunkt also noch
+leiten.
 
 Die Messung hat eine Einschränkung: GHA ist gegen PGND gemessen, nicht gegen den
 Phasenknoten SHA. Der Anstieg von GHA enthält deshalb auch den Anstieg der Phasenspannung,
@@ -200,13 +204,20 @@ entscheiden. Eine Differenzmessung GHA--SHA und eine zusätzliche Totzeit im ePW
 Das Altmodell erzeugt den CPU-Takt von \SI{200}{\mega\hertz} aus dem internen Oszillator
 INTOSC2 (\SI{10}{\mega\hertz}, PLL $\times 40$, $/2$). Der externe
 \SI{25}{\mega\hertz}-Oszillator der Platine wird nicht genutzt. Damit tragen PWM-Frequenz,
-Abtastzeiten und Bitraten die Toleranz des internen Oszillators.
+Abtastzeiten und Bitraten die Toleranz des internen Oszillators. Zudem ist die Kombination
+laut Datenblatt nicht zulässig: Ein interner Oszillator darf nicht als Quelle der PLL dienen,
+wenn der Systemtakt über \SI{194}{\mega\hertz} liegt \cite[Abschn.~7.10.3.5]{ti_f2838x_dm}.
 
 Wie sich diese Toleranz auf PWM-Frequenz und Abtastzeiten der Regelung auswirkt, wurde nicht
 untersucht. Für \ac{CAN} mit \SI{1}{\mega\bit\per\second} lässt sich die Grenze dagegen
-angeben: Bei der verwendeten Bitzeit mit 10 Zeitquanten und einer
-Synchronisationssprungweite von 2 verträgt der Bus nur etwa \SI{1}{\percent}
-Taktabweichung. Die Toleranz von INTOSC2 liegt laut Datenblatt im Prozentbereich. Eine
+angeben: Bei der verwendeten Bitzeit mit 10 Zeitquanten (zulässig sind 8 bis 25
+\cite[S.~60\,f.]{zimmermann2014}) und einer
+Synchronisationssprungweite von 2 verträgt jeder Knoten nur etwa \SI{1}{\percent}
+Taktabweichung. Diese Grenze folgt aus der Bedingung für die Resynchronisation,
+$\Delta f \le \mathit{SJW}/(2 \cdot 10 \cdot \text{Bitzeit}) = 2/200$
+\cite[S.~2]{ti_sprac35}. Die Frequenz von INTOSC2 liegt laut Datenblatt zwischen
+\SI{9,7}{} und \SI{10,3}{\mega\hertz}, also bei $\pm\SI{3}{\percent}$
+\cite[Abschn.~7.10.3.5.1]{ti_f2838x_dm}. Eine
 Testfirmware ohne PWM bestätigte das: Mit INTOSC2 meldete der \ac{CAN}-Adapter nur Bit- und
 Formfehler und empfing keinen gültigen Rahmen. Mit dem externen Oszillator lief der Bus
 fehlerfrei. Daraufhin wurde \datei{app\_speed} mit \skript{foc\_clock\_ext25} umgestellt
@@ -340,9 +351,9 @@ nachgewiesen. Sie sollten aber geklärt werden, bevor der Antrieb mit Last oder 
 betrieben wird.
 
 Totzeit, Freemode-Pegel und Takteingang lassen sich nur mit Messungen an der Leistungsstufe
-und einem Abgleich mit Schaltplan und Datenblättern klären. Das gehört zum Hardwareteil und
-wurde hier nicht untersucht; festgehalten ist nur, was die Firmware einstellt. \offen{Nach Fertigstellung des Hardwareteils abgleichen,
-ob die Punkte dort behandelt werden}
+und einem Abgleich mit Schaltplan und Datenblättern klären. Das ist Gegenstand der laufenden
+Hardwareuntersuchung und wurde hier nicht untersucht; festgehalten ist nur, was die Firmware
+einstellt.
 
 \paragraph{Ansteuerung der Leistungsstufe \hwteil{Leistungsstufe}}
 
@@ -358,7 +369,7 @@ ob die Punkte dort behandelt werden}
     dauerhaft low und B dauerhaft high ist und damit beide Schalter einer Phase aus sind.
     Die Vergleichswerte liegen aber genau auf den Umkehrpunkten des Zählers im Up-Down-Modus.
     Welche Pegel der Action Qualifier dort ausgibt, regeln Sonderfälle im technischen
-    Handbuch des Bausteins. Aus dem Code allein ließ sich das nicht abschließend ableiten,
+    Handbuch des Bausteins \cite[Abschn.~26.6]{ti_f2838x_trm}. Aus dem Code allein ließ sich das nicht abschließend ableiten,
     und eine Messung der Gate-Signale im Freemode ist nicht dokumentiert. Nicht betroffen
     ist die Überstromabschaltung: Sie setzt die Ausgänge über die Trip-Zone direkt auf
     A low und B high (\cref{ch:schutz}). Klären ließe sich das mit einer Messung von GHA

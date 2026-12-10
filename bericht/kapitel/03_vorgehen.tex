@@ -11,7 +11,9 @@ Altmodell geprüft. Dieses Kapitel beschreibt die Werkzeuge und Regeln dafür.
 \label{sec:mbd}
 
 Wie in der \ac{MA} \cite{akguel2023} wird die Firmware nicht von Hand programmiert, sondern
-aus Simulink-Modellen generiert. Aus demselben Modell wird simuliert und Code erzeugt. Daraus
+aus Simulink-Modellen generiert. Aus demselben Modell wird simuliert und Code erzeugt; die
+Simulation des Software-Modells zusammen mit einem Streckenmodell wird als
+Model-in-the-Loop-Simulation bezeichnet \cite[S.~287\,f.]{schaeuffele2024}. Daraus
 ergeben sich drei Stufen der Absicherung, die in den folgenden Kapiteln nacheinander genutzt werden:
 
 \begin{enumerate}

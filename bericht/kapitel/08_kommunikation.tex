@@ -19,10 +19,11 @@ genutzt wird.
 \subsection{Aufbau}
 
 Die Firmware nutzt das \ac{CAN}-Modul A des Mikrocontrollers auf GPIO4/5. Ein galvanisch
-getrennter Transceiver (ISO1050) verbindet es mit dem Bus. Seine Busseite wird über eine
+getrennter Transceiver (ISO1050, \cite{ti_iso1050}) verbindet es mit dem Bus. Seine Busseite wird über eine
 eigene \SI{5}{\volt}-Versorgung (VCC2) gespeist \hwteil{CAN-Schnittstelle}. Die Bitrate ist
 \SI{1}{\mega\bit\per\second}: Bei \SI{200}{\mega\hertz} Systemtakt und Prescaler 20 ergeben
-sich 10 Time Quanta je Bit (TSEG1 = 5, TSEG2 = 4, SJW = 2). Auf der
+sich 10 Zeitquanten je Bit (TSEG1 = 5, TSEG2 = 4, SJW = 2); zum Aufbau eines \ac{CAN}-Bits
+siehe \cite[S.~60\,f.]{zimmermann2014}. Auf der
 PC-Seite dient ein USB-CAN-Adapter (CANable mit candleLight-Firmware) als Gegenstelle.
 
 Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}). Sie sind in Blöcken des
@@ -70,7 +71,11 @@ Abstand von \SI{200}{\milli\second} ohne Busfehler an.
 Zur Diagnose wurden die Register des \ac{CAN}-Moduls über \ac{JTAG} ausgelesen
 (\skript{ccs\_read\_\allowbreak can\_\allowbreak status.js}): Fehlerzustand, Sendefehlerzähler (TEC) und der Code des
 letzten Fehlers (LEC). Bei fehlendem VCC2 zeigten sie Bus-off, einen TEC von 248 und den
-Fehlercode Bit0Error (LEC = 5): Der Controller sendet dominant und liest rezessiv zurück.
+Fehlercode Bit0Error (LEC = 5). Das passt dazu, dass der Controller dominant sendet und
+rezessiv zurückliest, solange die Busseite des Transceivers nicht versorgt ist. Eindeutig ist
+der Code im Bus-off allerdings nicht: Während der Wiederherstellung schreibt das Modul nach
+jeweils 11 rezessiven Bits ebenfalls Bit0Error in das Statusregister
+\cite[Abschn.~30.3.2.2]{ti_f2838x_trm}.
 Das Bit-Timing-Register (BTR) war richtig eingestellt. Auf der PC-Seite liest \skript{gsusb\_can\_check.ps1} den Bus mit, einschließlich
 der Error Frames des Adapters.
 
@@ -143,7 +148,8 @@ Jede \ac{FOCP}-Nachricht trägt höchstens acht Nutzbytes und passt damit in ein
 \ac{CAN}-Rahmen. Der 11-Bit-Identifier setzt sich aus einem Funktionscode und einer
 Knotennummer zusammen: $\mathrm{ID} = 16 \cdot \mathit{fn} + \mathit{node}$. Die
 Funktionscodes beginnen bei \texttt{0x20}, damit die Identifier nicht mit den Botschaften der
-\ac{MA} kollidieren. Ein kleinerer Funktionscode bedeutet eine höhere Priorität auf dem Bus.
+\ac{MA} kollidieren. Ein kleinerer Funktionscode bedeutet wegen der bitweisen Arbitrierung eine
+höhere Priorität auf dem Bus \cite[Abschn.~3.1.3]{zimmermann2014}.
 \Cref{tab:focp} zeigt die Nachrichten für Knoten 1.
 
 \begin{table}[H]
@@ -174,7 +180,7 @@ Funktionscodes beginnen bei \texttt{0x20}, damit die Identifier nicht mit den Bo
 
 Eine Eigenheit des C28x betrifft die Bibliothek als Ganzes: Seine kleinste adressierbare
 Einheit ist 16 Bit breit, einen 8-Bit-Datentyp gibt es nicht. Ein \texttt{char} hat dort
-16 Bit, und \texttt{uint8\_t} ist nicht definiert. Würde man eine Struktur direkt in einen
+16 Bit \cite[Tab.~6-1]{ti_spru514}, und \texttt{uint8\_t} ist nicht definiert. Würde man eine Struktur direkt in einen
 \ac{CAN}-Rahmen kopieren, lägen die Bytes auf dem PC und auf dem C28x an verschiedenen
 Stellen. Die Bibliothek speichert deshalb jedes Byte in einem eigenen Speicherwort vom Typ
 \texttt{uint\_least8\_t}, von dem nur die unteren 8 Bit genutzt werden. Nachrichten setzt sie
@@ -237,7 +243,7 @@ deshalb gedrosselt, und FOC Studio fragt unbeantwortete Parameter erneut an
 (Mailboxen 17 bis 31).
 
 Nach zu vielen Sendefehlern schaltet sich das \ac{CAN}-Modul ab (Bus-off) und nimmt ohne
-weiteres Zutun nicht wieder am Bus teil. Das trat beim Einschalten mit erst USB, dann Netzteil auf,
+weiteres Zutun nicht wieder am Bus teil \cite[Abschn.~30.3.2.2]{ti_f2838x_trm}. Das trat beim Einschalten mit erst USB, dann Netzteil auf,
 solange der Transceiver noch nicht versorgt war (\cref{sec:schutz_strom}). Die Anbindung
 schaltet deshalb Auto-Bus-On mit \SI{10}{\milli\second} Wartezeit ein und beendet einen schon
 bestehenden Bus-off einmal beim Start.
