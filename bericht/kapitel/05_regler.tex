@@ -92,6 +92,9 @@ werden stattdessen in \skript{foc\_pu\_system} aus der Signalkette abgeleitet:
       = \frac{2048 \cdot \SI{3,36}{\volt}/4095}{\SI{3}{\milli\ohm} \cdot 10}
       \approx \SI{56,0}{\ampere}.
     \end{equation}
+    Die Umrechnung von Stufen in Spannung mit $U_\mathrm{ref}/4095$ folgt der Konvention des
+    Altmodells; die Komparatorschwellen in \cref{sec:schutz_strom} rechnen mit
+    $4096/U_\mathrm{ref}$. Der Unterschied beträgt \SI{0,02}{\percent}.
   \item \textbf{Spannung:} Die Raumzeigermodulation setzt eine normierte Stellgröße von 1 in
     die Strangspannung $U_\mathrm{dc}/\sqrt{3}$ um. Das ist die um $2/\sqrt{3}$ erhöhte
     Grenze der symmetrierten Modulation gegenüber $U_\mathrm{dc}/2$ bei reiner
@@ -127,6 +130,7 @@ zurückrechnet und den Betrag des offenen Drehzahlkreises bei $f_c$ auswertet.
       & $K_i$ & --                           & \SI{2,99}{\per\second} & $K_p/T_n$ \\
       & $T_n$ & \multicolumn{2}{l}{\SI{127}{\milli\second}}    & $4/\omega_c$ \\
       & $f_c$ & \multicolumn{2}{l}{\SI{5}{\hertz}}             & gewählt \\
+      & $J$   & \multicolumn{2}{l}{\SI{57e-6}{\kilogram\metre\squared}} & Datenblatt \cite{ebmpapst_eci6360} \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -537,9 +541,12 @@ Lage davon ab, ist jeder Einzelwert um einen festen Anteil zu groß oder zu klei
 \cite[S.~4078\,f.]{kim2011}. Die Sektorbreiten selbst wurden nicht gemessen.
 
 Die aufgenommene Leistung stieg nahezu linear mit der Drehzahl, das Verhältnis
-$P_\mathrm{ein}/\omega$ blieb bei \SIrange{43}{45}{\milli\newton\metre}. Den größten Teil
-macht demnach ein drehzahlunabhängiges Verlustmoment aus, etwa Lagerreibung und
-Hystereseverluste im Eisen. Das aus
+$P_\mathrm{ein}/\omega$ blieb bei \SIrange{43}{45}{\milli\newton\metre}. Das spricht
+für ein überwiegend drehzahlunabhängiges Verlustmoment, etwa Lagerreibung und
+Hystereseverluste im Eisen; der leichte Anstieg von \SIrange{43,2}{45,4}{\milli\newton\metre}
+deutet zusätzlich auf drehzahlabhängige Anteile wie Wirbelstromverluste hin. Der
+Netzteilstrom wurde an der Anzeige des Netzteils abgelesen, deren Genauigkeit nicht
+bewertet ist. Das aus
 $i_q$ berechnete Moment $M = K_t\, i_q$ ($K_t = 1{,}5\,p\,\Psi = \SI{35,2}{\milli\newton\metre\per\ampere}$)
 liegt mit \SIrange{26}{32}{\milli\newton\metre} darunter. Die Differenz von
 \SIrange{0,9}{3,4}{\watt} enthält die Verluste in Motor und Leistungsstufe sowie den Teil der

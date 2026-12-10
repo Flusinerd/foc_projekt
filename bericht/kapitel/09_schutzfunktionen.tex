@@ -149,7 +149,7 @@ das gemessene Zeitintervall.
 
 Der C28x kann jeden digitalen Eingang qualifizieren \cite[Abschn.~15.4.3]{ti_f2838x_trm};
 ein Pegelwechsel gilt dann erst, wenn er in
-mehreren aufeinanderfolgenden Abtastungen gleich ist. \skript{foc\_hall\_qualification}
+mehreren aufeinanderfolgenden Abtastungen gleich ist. \skript{foc\_\allowbreak hall\_\allowbreak qualification}
 stellt die Eingänge GPIO24 bis GPIO26 auf sechs Abtastungen mit einer Abtastperiode von
 \SI{100}{\nano\second}. Das Fenster umfasst bei sechs Abtastungen fünf Abtastperioden
 \cite[Tab.~15-5]{ti_f2838x_trm}; Impulse kürzer als $5 \cdot \SI{100}{\nano\second} =
@@ -186,8 +186,9 @@ Drehzahl über dem \num{1,3}-fachen Median.
 \end{table}
 
 Hochgerechnet aus dem einen Ereignis vorher wären ohne Qualifikation in \SI{10}{\minute}
-etwa elf Sprünge zu erwarten gewesen; das ist nur ein grober Anhalt. In beiden Läufen gab es je einen unzulässigen Übergang der Hall-Folge in
-den ersten \SI{0,35}{\second}, beim ersten Ruck des Anlaufs aus dem Stand. Im Lauf mit
+etwa elf Sprünge zu erwarten gewesen; das ist nur ein grober Anhalt. Ungültige Hall-Zustände (000 oder 111) traten nicht auf. Unzulässige
+Übergänge der Hall-Folge, also Wechsel zwischen nicht benachbarten Sektoren, gab es in beiden
+Läufen je einen in den ersten \SI{0,35}{\second}, beim ersten Ruck des Anlaufs aus dem Stand. Im Lauf mit
 \SI{2000}{\per\minute} fiel ein weiterer in eine Lücke der Telemetrie, in der Hall-Wechsel
 fehlen; er ist kein Sensorfehler.
 

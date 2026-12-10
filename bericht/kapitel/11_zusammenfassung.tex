@@ -42,8 +42,9 @@ laufen über Skripte, die ein unbeabsichtigtes Laden auf die Hardware verhindern
 Oszilloskop wurden \ac{PWM}-Frequenz und Gate-Signale nachgemessen.
 
 \paragraph{Kommunikation.} Über \ac{CAN} und das Protokoll \ac{FOCP} lässt sich der Antrieb
-vom PC aus bedienen, parametrieren und über Telemetrie beobachten (Basistakt
-\SI{20}{\kilo\hertz}, über den Bus je nach Zahl der Signale effektiv \SIrange{2}{4}{\kilo\hertz})
+vom PC aus bedienen, parametrieren und über Telemetrie mit einem Basistakt von
+\SI{20}{\kilo\hertz} beobachten, über den Bus je nach Zahl der Signale effektiv mit
+\SIrange{2}{4}{\kilo\hertz}
 (\cref{ch:kommunikation}). Die Protokollbibliothek ist C-Code, der unverändert in Firmware
 und PC-Software läuft. Ein Hängenbleiben der Firmware ließ sich über \ac{JTAG} auf
 eine Warteschleife in den \ac{IPC}-Schreibblöcken zum nicht programmierten \ac{CM}-Kern
