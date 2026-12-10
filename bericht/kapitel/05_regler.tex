@@ -29,6 +29,12 @@ Die Strecke des Stromregelkreises einer Achse besteht aus der Statorwicklung
   G_i(s) = \frac{1/R_s}{1 + s\,L/R_s} \cdot \frac{1}{1 + s\,\sigma},
   \qquad \sigma = 1{,}5\,T_s .
 \end{equation}
+Der Wert ist eine konservative Annahme. Die Ströme werden in der Mitte der PWM-Periode
+abgetastet, die neuen Vergleichswerte zu Beginn der nächsten Periode übernommen. Ist die
+Strom-\ac{ISR} schneller als eine halbe Periode, beträgt die gesamte Verzögerung nur
+$0{,}5\,T_s$ \cite[S.~670--673, Gl.~(5.105)]{schroeder2021}; dauert sie länger, wird die
+Übernahme um eine Periode verschoben und es gelten $1{,}5\,T_s$. Die Laufzeit der
+\ac{ISR} ist bisher nicht gemessen (\cref{sec:kom_telem}).
 Ausgelegt wird ein \ac{PI}-Regler $K_p\,(1 + 1/(s T_n))$ nach dem Betragsoptimum
 \cite[S.~46--49]{schroeder2021}. Die
 Nachstellzeit kompensiert die elektrische Zeitkonstante, die Verstärkung ergibt sich aus der
@@ -38,7 +44,12 @@ verbleibenden Totzeit:
 \end{equation}
 Der geschlossene Kreis hat dann eine Durchtrittsfrequenz von etwa
 $f_c \approx 1/(2\pi \cdot 2\sigma)$. Da der Motor Oberflächenmagnete hat
-($L_d = L_q$), sind $d$- und $q$-Regler gleich.
+($L_d = L_q$), sind $d$- und $q$-Regler gleich. Das Betragsoptimum ist auf gutes
+Führungsverhalten ausgelegt. Für gutes Störverhalten nennt die Quelle als Randbedingung
+$T_\sigma < T_1 \le 4\,T_\sigma$ \cite[S.~49, Gl.~(1.101)]{schroeder2021}; hier ist
+$L/(R_s\,\sigma) \approx 23$. Störgrößen wie die drehzahlabhängige Kopplungsspannung werden
+deshalb nur mit der Nachstellzeit $T_n$ ausgeregelt. Abhilfe wäre eine Entkopplung bzw.
+Vorsteuerung dieser Spannung \cite[Abschn.~6.4]{schroeder2021}; sie ist nicht umgesetzt.
 
 \subsection{Drehzahlregler}
 
@@ -236,9 +247,9 @@ Regression ins Verhältnis gesetzt:
 
 \begin{itemize}
   \item Strompfad: $\underline{I}_C = k \cdot \underline{I}_P$ mit
-    $|k| = \SI{560}{\ampere}/\mathrm{PU}$ und einer Drehung von \SI{-172,7}{\degree},
+    $1/|k| = \SI{560}{\ampere}/\mathrm{PU}$ und einer Drehung von \SI{-172,7}{\degree},
   \item Spannungspfad: $\underline{U}_C = k \cdot \underline{U}_P$ mit
-    $|k| = \SI{14,7}{\volt}/\mathrm{PU}$ und einer Drehung von \SI{+7,2}{\degree}.
+    $1/|k| = \SI{14,7}{\volt}/\mathrm{PU}$ und einer Drehung von \SI{+7,2}{\degree}.
 \end{itemize}
 
 Ein reiner Fehler im Rotorwinkel würde beide Pfade um denselben Winkel mit
@@ -249,7 +260,7 @@ Drehmoment bestätigt das: Ein positives $i_q$ aus Sicht des Reglers erzeugt ein
 Moment, betragsmäßig passend zur Drehmomentkonstante.
 
 Die Mitkopplung treibt die Regler an ihre Grenze. Die Strecke erhält dann
-$\pm\SI{12,5}{\volt}$ an \SI{22,5}{\milli\ohm}, die Ströme steigen bis über \SI{500}{\ampere},
+$\pm\SI{12,5}{\volt}$ an \SI{22,5}{\milli\ohm}, die Ströme steigen auf über \SI{500}{\ampere},
 bis der simulierte Stromsensor sättigt. Ohne Rückführung läuft der Integrator voll, und es
 entsteht ein Kippschwingen zwischen Stellgrößen- und Sensorbegrenzung. Im Altmodell fiel das
 nicht auf, weil die Begrenzung auf $[0, 1]$ und der verschwindend kleine Integralanteil ein

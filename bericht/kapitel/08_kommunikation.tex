@@ -231,7 +231,7 @@ Blocksets unberührt:
     gemeinsamer Filter (Identifier \texttt{0x201}, Maske \texttt{0x7EF}) lässt genau Befehle
     (\texttt{0x201}) und Parameteranfragen (\texttt{0x211}) durch.
   \item \textbf{Senden:} Die Mailboxen 4 bis 9 werden reihum verwendet. Eine Mailbox wird
-    erst wieder beschrieben, wenn seine letzte Nachricht gesendet ist.
+    erst wieder beschrieben, wenn ihre letzte Nachricht gesendet ist.
 \end{itemize}
 
 Die Tiefe des FIFO folgt aus dem Verbindungsaufbau: FOC Studio fragt dabei alle Parameter
@@ -243,7 +243,7 @@ deshalb gedrosselt, und FOC Studio fragt unbeantwortete Parameter erneut an
 (Mailboxen 17 bis 31).
 
 Nach zu vielen Sendefehlern schaltet sich das \ac{CAN}-Modul ab (Bus-off) und nimmt ohne
-weiteres Zutun nicht wieder am Bus teil \cite[Abschn.~30.3.2.2]{ti_f2838x_trm}. Das trat beim Einschalten mit erst USB, dann Netzteil auf,
+weiteres Zutun nicht wieder am Bus teil \cite[Abschn.~30.3.2.2]{ti_f2838x_trm}. Das trat auf, wenn zuerst USB und dann das Netzteil eingeschaltet wurde,
 solange der Transceiver noch nicht versorgt war (\cref{sec:schutz_strom}). Die Anbindung
 schaltet deshalb Auto-Bus-On mit \SI{10}{\milli\second} Wartezeit ein und beendet einen schon
 bestehenden Bus-off einmal beim Start.
@@ -335,8 +335,9 @@ kein Gegenstück und bleiben ohne Wirkung.
 
 \subsection{Symptom und Eingrenzung}
 
-Nach dem nächsten Flashen lief die Firmware nach dem Einschalten nicht mehr an: Die Heartbeat-LED blinkte nicht, das Potentiometer wirkte nicht, und FOC
-Studio konnte sich nicht verbinden. Build und Laden waren fehlerfrei. Der vorige Stand lief.
+Nach dem Flashen eines Stands mit drei kleineren Änderungen lief die Firmware nicht mehr an,
+obwohl Build und Laden fehlerfrei waren: Die Heartbeat-LED blieb dunkel, das Potentiometer
+wirkte nicht, und FOC Studio konnte sich nicht verbinden. Der vorherige Stand lief.
 
 Zwischen beiden Ständen lagen drei Änderungen: neue Mailboxen in der Anbindung, eine
 Sollwert-Totzone in der Bibliothek und der neue Parameter. Die Ursache wurde durch Flashen

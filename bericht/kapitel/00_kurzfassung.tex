@@ -20,12 +20,15 @@ Hardware.
 
 Für die Bedienung wurde ein Protokoll über CAN eingeführt, dessen C-Bibliothek unverändert
 in Firmware und PC-Software läuft. Die PC-Software FOC Studio bietet Bedienung,
-Parametrierung, ein Scope mit \SI{20}{\kilo\hertz} Basistakt und eine Ereignisliste.
+Parametrierung, ein Scope (Basistakt \SI{20}{\kilo\hertz}, über \ac{CAN} je nach Zahl der
+Signale effektiv \SIrange{2}{4}{\kilo\hertz}) und eine Ereignisliste.
 Ergänzt wurden Schutzfunktionen gegen Überstrom, Überspannung und unplausible
 Strommessung sowie eine Eingangsqualifikation der Hall-Signale. Auf der Hardware hält der Antrieb ohne Last
-im Bereich \SIrange{500}{2500}{\per\minute} den Sollwert im Mittel auf
-\SI{0,1}{\per\minute} genau, und in Dauerläufen von je zehn Minuten traten keine Störungen
-durch die Hall-Signale auf. Offen sind vor allem die Klärung des Hardware-Überstrompfads,
+im Bereich \SIrange{500}{2500}{\per\minute} den Sollwert stationär im Mittel auf
+\SI{0,1}{\per\minute} genau; das dynamische Verhalten wurde auf der Hardware bisher nur bei
+Sprüngen an der Stromgrenze gemessen. In Dauerläufen von je zehn Minuten mit
+Eingangsqualifikation traten keine Drehzahlsprünge durch die Hall-Signale auf; ein
+Vergleichslauf ohne Qualifikation steht noch aus. Offen sind vor allem die Klärung des Hardware-Überstrompfads,
 der Betrieb unter Last sowie Lageregelung und sensorloser Betrieb in der Firmware.
 
 Dieser Bericht behandelt den Softwareteil. Hardware-Review und Messungen zur Charakterisierung

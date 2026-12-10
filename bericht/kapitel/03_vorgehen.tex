@@ -3,7 +3,7 @@
 
 Die Befunde aus \cref{sec:befunde} betreffen Parameter, Reglerblöcke und Messkette eines
 Modells, das auf der Hardware lauffähig war. Jede Korrektur kann daher ein bekanntes,
-funktionierendes Verhalten verändern. Deshalb wird jede Änderung einzeln gemacht und gegen das
+funktionierendes Verhalten verändern. Deshalb wird jede Änderung einzeln vorgenommen und gegen das
 Altmodell geprüft. Dieses Kapitel beschreibt die Werkzeuge und Regeln dafür.
 
 % ---------------------------------------------------------------
@@ -123,8 +123,8 @@ fprintf('%s\n  vorher:  %s\n  nachher: %s\n', blk, before, ...
 
 Jeder Skriptlauf schreibt eine Logdatei (nicht versioniert); die Vorher-/Nachher-Werte
 stehen im zugehörigen Bericht. So ist für jede Änderung festgehalten, welcher Parameter in
-welchem Block vorher und nachher welchen Wert hatte. Ließ sich eine Änderung nicht per Skript ausführen, wurden die Schritte in der
-Oberfläche im Bericht protokolliert. Eine Übersicht aller Werkzeugskripte enthält
+welchem Block vorher und nachher welchen Wert hatte. Ließ sich eine Änderung nicht per Skript ausführen, wurden die in der
+Oberfläche ausgeführten Schritte im Bericht protokolliert. Eine Übersicht aller Werkzeugskripte enthält
 \cref{app:skripte}.
 
 \subsection*{Ausführung ohne Oberfläche}
@@ -247,7 +247,7 @@ Altmodell entspricht, im Profil \texttt{datasheet} den für den Betrieb vorgeseh
 \end{enumerate}
 
 Nach jeder Änderung an \datei{config/} oder \datei{design/} muss \skript{test\_config}
-\enquote{ALL PASSED} melden. Sie prüft 43 Größen je Profil und steht am
+\enquote{ALL PASSED} melden. Das Skript prüft 43 Größen je Profil und steht am
 Anfang jedes Nachweises.
 
 % ---------------------------------------------------------------
@@ -264,7 +264,7 @@ Git-Repository. Für die Arbeit gelten folgende Regeln:
     gezielt zurücknehmen.
   \item \textbf{Tags für Meilensteine.} Stände, auf die später Bezug genommen wird, sind mit
     Git-Tags markiert: \texttt{P1a} (Bibliothek, bitgleich zum Altmodell), \texttt{P1b}
-    (erste Reglerkorrektur) \texttt{P1b.1} (Reglerkorrektur mit korrigierter Messkette) und \texttt{Abschluss} (Stand nach
+    (erste Reglerkorrektur), \texttt{P1b.1} (Reglerkorrektur mit korrigierter Messkette) und \texttt{Abschluss} (Stand nach
     der Inbetriebnahme).
     Jeder dieser Stände kann wiederhergestellt und erneut simuliert oder geflasht werden.
   \item \textbf{Ein Bericht je Schritt.} Zu jedem Schritt gehört ein Bericht unter

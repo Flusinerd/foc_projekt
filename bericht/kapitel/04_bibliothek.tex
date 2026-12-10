@@ -200,16 +200,20 @@ einen Simulationsvergleich (\cref{fig:aequivalenz}):
 
 Gefordert ist eine Abweichung von exakt null, keine Toleranz. Diese Forderung setzt voraus, dass beide Modelle dieselben Blöcke mit denselben
 Parametern, Datentypen und Abtastzeiten enthalten und dass die Simulation bei gleichen
-Eingaben dieselben Werte liefert. Dass beides zutrifft, zeigt das Ergebnis selbst: Bei einer
-nicht reproduzierbaren Rechnung wäre eine exakte Übereinstimmung über zehntausende
-Abtastwerte je Signal (\cref{tab:aequivalenz}) nicht zu erwarten. Jede Abweichung, auch in
-der letzten Gleitkommastelle, weist deshalb auf eine tatsächliche Änderung hin.
+Eingaben dieselben Werte liefert. Letzteres folgt aus dem Solver mit festem Schritt und den
+deterministischen Blöcken des Modells. Jede Abweichung, auch in der letzten
+Gleitkommastelle, weist deshalb auf eine tatsächliche Änderung hin. Eine Gegenprobe, bei der
+eine absichtlich veränderte Bibliothek eine Abweichung ungleich null liefern muss, steht
+noch aus.
 
 \subsection{Ergebnis}
 
 \Cref{tab:aequivalenz} zeigt das Ergebnis für den Stand P1a. Alle zwölf Signale stimmen
 in jedem Abtastwert exakt überein. Erfasst sind damit die Schnittstellen zwischen den
-Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells.
+Komponenten in beiden Abtastraten sowie die Größen des Streckenmodells. Der Nachweis hat
+Grenzen: Er umfasst ein Szenario von \SI{0,5}{\second} in der Variante \texttt{sim}, die
+Hall-Auswertung und die Offsetkalibrierung werden nicht direkt verglichen, und der
+Codegenerierungspfad ist nicht Teil des Vergleichs.
 
 \begin{table}[H]
   \centering

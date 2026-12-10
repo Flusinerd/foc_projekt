@@ -66,8 +66,8 @@ und nachher gleich.
 \subsection{Vorgehen}
 
 Beim Aufbau der Bibliothek werden die Harnesses aus der Modellkopie entfernt
-(\cref{sec:p1a}). Sie werden deshalb neu angelegt, auf den gleichnamigen Blöcken der
-Bibliothek. Das übernehmen zwei Skripte:
+(\cref{sec:p1a}). Sie werden deshalb auf den gleichnamigen Blöcken der Bibliothek neu
+angelegt. Das übernehmen zwei Skripte:
 
 \begin{itemize}
   \item \skript{foc\_build\_harnesses} lädt das Altmodell, ohne es zu speichern,
@@ -245,8 +245,10 @@ Zwei Änderungen beheben das:
     sichtbar, wenn die Abweichung gegen null läuft. Das ist normales Verhalten eines
     \ac{PI}-Reglers an der Grenze. \skript{foc\_speed\_assessment\_tol} lässt in
     \texttt{DesiredTorqueNegative} deshalb $i_{q,\mathrm{ref}} \le \num{0,03}$ statt
-    $\le 0$ zu. Eine Toleranz von \num{0,01} reichte nicht, weil der Rest bis \num{0,024} erreicht. Die Untergrenze $-0{,}5$
-    wird weiter geprüft.
+    $\le 0$ zu. Die Toleranz ist empirisch gewählt: \num{0,01} reichte nicht, weil der Rest
+    Werte bis \num{0,024} erreichte. Bei $i_{q,\max} = \SI{0,1}{PU}$ entspricht sie allerdings
+    \SI{30}{\percent} des zulässigen Bereichs; für kleine Ströme ist die Vorzeichenprüfung
+    damit deutlich abgeschwächt. Die Untergrenze $-0{,}5$ wird weiter geprüft.
 \end{itemize}
 
 Danach wurde die Baseline von SW\_ANF\_05 neu aufgenommen. Mit dem Profil
@@ -301,7 +303,7 @@ Tests mit dem Profil \texttt{datasheet} laufen über den Test Manager mit
     A2 (Regler nur im Speicher auf P1a) & legacy & 4/4 & nur \texttt{verify} \\
     Obergrenze $i_{q,\max}$ & datasheet & 3/4 & SW\_ANF\_05: alle \texttt{verify} bestanden,
       Baseline weicht ab \\
-    Sammelkorrekturen (5.\,11.) & datasheet & 4/4 & Baseline SW\_ANF\_05 neu \\
+    Sammelkorrekturen (5.\,11., u.\,a. Sollwert-Totzone) & datasheet & 4/4 & Baseline SW\_ANF\_05 neu \\
     Hall-Qualifikation, ADC-Abtastfenster & datasheet & 4/4 & \\
     Überspannung, Überstrom, dritter Strom & datasheet & 4/4 & \\
     \bottomrule
