@@ -1,8 +1,8 @@
 \chapter{PC-Software FOC Studio}
 \label{ch:focstudio}
 
-FOC Studio ist die Bedien- und Inbetriebnahmesoftware für den Antrieb am PC. Sie verbindet
-sich über einen \ac{CAN}-Adapter mit der Firmware und nutzt dafür das Protokoll \ac{FOCP}
+FOC Studio ist die Bedien- und Inbetriebnahmesoftware für den Antrieb am PC, die sich über
+einen \ac{CAN}-Adapter mit der Firmware verbindet und dafür das Protokoll \ac{FOCP} nutzt
 (\cref{sec:kom_focp}). Aus den Anforderungen wurde ein Bedienkonzept abgeleitet
 (\cref{sec:fs_anforderungen}), auf dem Architektur (\cref{sec:fs_architektur}) und
 Funktionen (\cref{sec:fs_funktionen}) aufbauen; Tests und Auslieferung beschreibt
@@ -16,8 +16,8 @@ Arbeit ist 0.1.0.
 \subsection{Anwender}
 
 Die Anforderungen stammen aus einer Befragung vom 3.~November 2026. Zielgruppe sind
-Studierende im Labor, Werkstatt und Service sowie Entwickler und Betreuer. Endkunden eines
-Antriebs, etwa Besitzer eines Pedelecs, sind ausdrücklich keine Zielgruppe. Daraus folgen
+Studierende im Labor, Werkstatt und Service sowie Entwickler und Betreuer, während Endkunden
+eines Antriebs, etwa Besitzer eines Pedelecs, ausdrücklich keine Zielgruppe sind. Daraus folgen
 zwei Bedienebenen:
 
 \begin{itemize}
@@ -33,7 +33,7 @@ zwei Bedienebenen:
 Der Expertenmodus wird im Menü eingeschaltet und muss in einem Dialog mit Warnhinweis
 bestätigt werden. Ein Passwort gibt es nicht, weil der Dialog ein versehentliches
 Umschalten verhindern soll, nicht ein absichtliches. Die Oberfläche ist auf Deutsch und Englisch
-verfügbar. Voreingestellt ist die Sprache des Systems.
+verfügbar, voreingestellt ist die Sprache des Systems.
 
 \subsection{Sicherheit in der Bedienung}
 
@@ -102,8 +102,8 @@ wie die Firmware (\cref{sec:kom_focp}).
 
 \subsection{Transporte}
 
-Der Kern greift über eine gemeinsame Schnittstelle auf den Bus zu. Es gibt vier
-Umsetzungen:
+Der Kern greift über eine gemeinsame Schnittstelle auf den Bus zu, für die es vier
+Umsetzungen gibt:
 
 \begin{itemize}
   \item \textbf{gs\_usb:} für den im Labor verwendeten Adapter CANable mit der Firmware
@@ -133,8 +133,8 @@ wiederholt; das Lesen zeigt den Wert, der tatsächlich im Antrieb steht.
 \subsection{Wahl der Plot-Bibliothek}
 
 Das Scope soll bis zu acht Signale mit 30 Bildern je Sekunde darstellen. Zur Auswahl
-standen Qwt 6.3.0 \cite{sw_qwt} und JKQtPlotter 4.0.3 \cite{sw_jkqtplotter}. Beide wurden mit einem eigenen Messprogramm unter gleicher Last
-verglichen: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\hertz},
+standen Qwt 6.3.0 \cite{sw_qwt} und JKQtPlotter 4.0.3 \cite{sw_jkqtplotter}, die mit einem eigenen Messprogramm unter gleicher Last
+verglichen wurden: acht Signale mit je \num{20000} Punkten im Fenster (\SI{10}{\kilo\hertz},
 \SI{2}{\second}), je Bild etwa 333 neue Punkte je Signal. Das Zeitbudget je Bild beträgt
 \SI{33}{\milli\second} (\cref{tab:plotbench}).
 
@@ -162,7 +162,7 @@ Pixelspalte nur Minimum und Maximum zeichnet.
 JKQtPlotter zeichnet jeden Punkt und lag um etwa den Faktor 60 über dem Budget; die
 Messreihe wurde dort abgebrochen, weil weitere Einstellungen daran nichts ändern konnten.
 Qwt braucht außerdem nur die Qt-Module Widgets, PrintSupport und Concurrent, JKQtPlotter
-zusätzlich Svg, Xml und OpenGL. Die Lizenzen beider Bibliotheken wären zulässig gewesen.
+zusätzlich Svg, Xml und OpenGL; die Lizenzen beider Bibliotheken wären zulässig gewesen.
 
 Im Scope werden Kurven deshalb immer mit \texttt{FilterPointsAggressive} und ohne
 Antialiasing gezeichnet. Weil bei acht Plots das 95.~Perzentil der Bildzeit knapp über
@@ -173,7 +173,7 @@ Antialiasing gezeichnet. Weil bei acht Plots das 95.~Perzentil der Bildzeit knap
 \label{sec:fs_funktionen}
 
 Alle Funktionen wurden einmal an der Hardware durchgespielt (Profil \texttt{datasheet}, Motor ohne
-Last, \SI{24,3}{\volt}). \Cref{tab:fs_durchgang} fasst den Durchgang zusammen.
+Last, \SI{24,3}{\volt}); \cref{tab:fs_durchgang} fasst den Durchgang zusammen.
 
 \begin{table}[H]
   \centering
@@ -212,7 +212,7 @@ Fehler als \enquote{Überstrom (SW)} und \enquote{Überstrom (HW)} aus (\cref{se
 \paragraph{Übersicht und Bedienung.} Die Übersicht zeigt den Zustand als farbiges Feld, die
 wichtigsten Messwerte, die aktiven Fehler mit einem Hinweis zur Abhilfe und das einfache
 Scope (\cref{fig:fs_uebersicht}). Rechts liegen Freigabe, Quittierung, Regelmodus und
-Sollwert. Den Sollwert sendet und speichert nur der \texttt{DriveController}; so zeigen alle
+Sollwert. Weil nur der \texttt{DriveController} den Sollwert sendet und speichert, zeigen alle
 Ansichten denselben Wert.
 
 \begin{figure}[H]
@@ -222,13 +222,13 @@ Ansichten denselben Wert.
   \label{fig:fs_uebersicht}
 \end{figure}
 
-\paragraph{Scope.} Im Expertenmodus lassen sich bis zu acht Signale auswählen. Die Drehzahl
-ist immer belegt, weil die Übersicht sie braucht. Die Abtastrate ergibt sich aus dem
-Basistakt der Firmware (\SI{20}{\kilo\hertz}) und einem einstellbaren Teiler. Wie viele
+\paragraph{Scope.} Im Expertenmodus lassen sich bis zu acht Signale auswählen, wobei
+die Drehzahl immer belegt ist, weil die Übersicht sie braucht. Die Abtastrate ergibt sich aus
+dem Basistakt der Firmware (\SI{20}{\kilo\hertz}) und einem einstellbaren Teiler. Wie viele
 Signale bei welcher Rate übertragen werden können, begrenzt die Bitrate von
 \SI{1}{\mega\bit\per\second} (\cref{sec:kom_telem}). \Cref{fig:fs_scope} zeigt die drei
-Phasenströme bei \SI{1000}{\per\minute}. Die Ströme verlaufen treppenförmig, weil der Winkel
-aus den Hall-Signalen nur alle \SI{60}{\degree} elektrisch neu bestimmt wird. Auch die
+Phasenströme bei \SI{1000}{\per\minute}. Weil der Winkel aus den Hall-Signalen nur alle
+\SI{60}{\degree} elektrisch neu bestimmt wird, verlaufen die Ströme treppenförmig; auch die
 Drehzahl ändert sich nur mit jeder Hall-Flanke. Aufzeichnungen lassen sich als CSV
 exportieren.
 
@@ -241,7 +241,7 @@ exportieren.
 \end{figure}
 
 \paragraph{Parameter.} Die Parameterseite listet alle Parameter mit Wert, Einheit und
-Grenzen. Gespeichert werden Parameter als JSON-Datei mit Format-, Protokoll- und
+Grenzen; gespeichert werden sie als JSON-Datei mit Format-, Protokoll- und
 Tabellenversion. Den Export gibt es auch im Normalmodus, damit etwa die Werkstatt einen
 Stand sichern kann. Zur Laufzeit wirksam sind in der Firmware die Verstärkungen von Strom-
 und Drehzahlregler, die Grenzen von $i_q$ sowie die Schwellen für Überstrom und
@@ -250,9 +250,9 @@ und Drehzahlregler, die Grenzen von $i_q$ sowie die Schwellen für Überstrom un
 \paragraph{Ereignisse.} Die Ereignisliste zeigt Verbindung, Zustandswechsel, gesetzte und
 gelöschte Fehler und Quittierungen mit Zeitstempel (\cref{fig:fs_ereignisse}). Die Texte
 erzeugt die Oberfläche selbst aus Art und Code des Ereignisses, damit sie übersetzbar sind.
-Zusätzlich schreibt FOC Studio alle Einträge in eine Logdatei je Tag. Die Firmware meldet Änderungen im
-Takt der Statusmeldung (\SI{100}{\milli\second}). Ein Zustand, der kürzer anliegt,
-erscheint daher nicht in der Liste, etwa \enquote{In Betrieb} zwischen Freigabe und
+Zusätzlich schreibt FOC Studio alle Einträge in eine Logdatei je Tag. Da die Firmware
+Änderungen im Takt der Statusmeldung (\SI{100}{\milli\second}) meldet, erscheint ein Zustand,
+der kürzer anliegt, nicht in der Liste, etwa \enquote{In Betrieb} zwischen Freigabe und
 Überstromabschaltung im Durchgang.
 
 \begin{figure}[H]
@@ -263,9 +263,9 @@ erscheint daher nicht in der Liste, etwa \enquote{In Betrieb} zwischen Freigabe 
 \end{figure}
 
 \paragraph{Inbetriebnahme.} Die Seite enthält die Wahl des Lagegebers und Kalibrierungen
-(Stromoffset, Hall-Offset, Motoridentifikation). Die Firmware von \datei{app\_speed}
-unterstützt nur Hall-Sensoren und keinen der Kalibrierbefehle (\cref{sec:kom_focp}). Die Seite
-ist deshalb nur mit dem virtuellen Antrieb nutzbar.
+(Stromoffset, Hall-Offset, Motoridentifikation). Weil die Firmware von \datei{app\_speed}
+nur Hall-Sensoren und keinen der Kalibrierbefehle unterstützt (\cref{sec:kom_focp}), ist die
+Seite nur mit dem virtuellen Antrieb nutzbar.
 
 % ---------------------------------------------------------------
 \section{Tests und Auslieferung}
@@ -308,10 +308,10 @@ die Hardwarezugriffe durch Stubs. So ließen sich die Schutzfunktionen im C-Code
 
 FOC Studio wird mit CPack \cite{sw_cpack} als Windows-Installer (NSIS) und als ZIP-Archiv für die Nutzung
 ohne Installation gepackt. Die benötigten Qt-Bibliotheken kopiert \texttt{windeployqt} in
-das Paket, die Laufzeitbibliothek von MSVC wird mitgeliefert. Die Übersetzungen sind in das
+das Paket, die Laufzeitbibliothek von MSVC wird mitgeliefert, und die Übersetzungen sind in das
 Programm eingebettet. Das Setup ist \SI{10,1}{\mega\byte} groß, das ZIP-Archiv
 \SI{13,3}{\mega\byte}. Geprüft wurde, dass das entpackte ZIP-Paket ohne Qt im \texttt{PATH}
-startet. Das Setup selbst wurde nicht ausgeführt.
+startet; das Setup selbst wurde nicht ausgeführt.
 
 Offen ist noch, dass das Setup nicht signiert ist, weshalb Windows beim ersten Start warnt.
 Außerdem kommen die Einheiten der Signale aus der Protokolltabelle und werden nicht übersetzt

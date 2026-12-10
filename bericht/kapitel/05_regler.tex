@@ -44,8 +44,8 @@ verbleibenden Totzeit:
 \end{equation}
 Der geschlossene Kreis hat dann eine Durchtrittsfrequenz von etwa
 $f_c \approx 1/(2\pi \cdot 2\sigma)$. Da der Motor Oberflächenmagnete hat
-($L_d = L_q$), sind $d$- und $q$-Regler gleich. Das Betragsoptimum ist auf gutes
-Führungsverhalten ausgelegt. Für gutes Störverhalten nennt die Quelle als Randbedingung
+($L_d = L_q$), sind $d$- und $q$-Regler gleich. Während das Betragsoptimum auf gutes
+Führungsverhalten ausgelegt ist, nennt die Quelle für gutes Störverhalten als Randbedingung
 $T_\sigma < T_1 \le 4\,T_\sigma$ \cite[S.~49, Gl.~(1.101)]{schroeder2021}; hier ist
 $L/(R_s\,\sigma) \approx 23$. Störgrößen wie die drehzahlabhängige Kopplungsspannung werden
 deshalb nur mit der Nachstellzeit $T_n$ ausgeregelt. Abhilfe wäre eine Entkopplung bzw.
@@ -240,8 +240,8 @@ der Zeitverläufe, insbesondere von $u_d$ und $i_d$.
 \section{Diagnose des Grenzzyklus}
 \label{sec:grenzzyklus}
 
-Die Reglerparameter wurden nicht nachgestellt. Stattdessen wurde zuerst die Ursache gesucht,
-ohne das Modell zu ändern.
+Statt die Reglerparameter nachzustellen, wurde zuerst die Ursache gesucht, ohne das Modell zu
+ändern.
 
 \subsection{Vorzeichen des Regelkreises}
 
@@ -263,8 +263,8 @@ aber \SI{180}{\degree} auseinander. Wirksam ist $\underline{I}_C \approx -G \cdo
 Drehmoment bestätigt das, denn ein positives $i_q$ aus Sicht des Reglers erzeugt ein
 negatives Moment, betragsmäßig passend zur Drehmomentkonstante.
 
-Die Mitkopplung treibt die Regler an ihre Grenze. Die Strecke erhält dann
-$\pm\SI{12,5}{\volt}$ an \SI{22,5}{\milli\ohm}, die Ströme steigen auf über \SI{500}{\ampere},
+Die Mitkopplung treibt die Regler an ihre Grenze, sodass die Strecke
+$\pm\SI{12,5}{\volt}$ an \SI{22,5}{\milli\ohm} erhält; die Ströme steigen auf über \SI{500}{\ampere},
 bis der simulierte Stromsensor sättigt. Ohne Rückführung läuft der Integralanteil voll, und
 es entsteht ein Kippschwingen zwischen Stellgrößen- und Sensorbegrenzung. Im Altmodell
 verhinderten die Begrenzung auf $[0, 1]$ und der verschwindend kleine Integralanteil, dass
@@ -313,8 +313,8 @@ Shunts liegt. Es gilt
 \end{equation}
 wobei $I_{\mathrm{Shunt}\downarrow}$ von der FET-Source nach Masse positiv gezählt wird.
 Ein in den Motor fließender Strangstrom durchfließt den Shunt während der Leitphase des
-Low-Side-FET in Gegenrichtung, von Masse zur Source. Für ihn gilt
-$I_{\mathrm{Shunt}\downarrow} < 0$.
+Low-Side-FET in Gegenrichtung, von Masse zur Source, sodass für ihn
+$I_{\mathrm{Shunt}\downarrow} < 0$ gilt.
 Ein positiver Strangstrom erzeugt am \ac{ADC}-Eingang somit eine Spannung unter
 \SI{1,65}{\volt}; die Strommessung ist invertierend. Eine spätere Messung am Aufbau mit
 \SI{1}{\ampere} Gleichstrom in Phase A ergab \SI{-30}{\milli\volt\per\ampere} an ISENA und
@@ -323,9 +323,9 @@ bestätigt Polarität und Verstärkung.
 Das Sensormodell der Simulation bildete diese Umkehr nicht ab. Es enthielt außerdem nur den
 Shunt, nicht die Verstärkung, und lag damit um den Faktor 10 neben der Hardware. Auf der
 Spannungsseite enthalten Simulation und Code dagegen dieselbe Umkehr; der Block
-\block{Scaling DutyCycles} berechnet in beiden Varianten $0{,}5 - 0{,}5\,x$. Die \ac{MA}
-erklärt diese Negation mit unterschiedlichen Drehrichtungskonventionen. Nach diesem Befund
-kompensiert sie die invertierende Strommessung des \ac{EVM} (\cref{tab:vorzeichen}).
+\block{Scaling DutyCycles} berechnet in beiden Varianten $0{,}5 - 0{,}5\,x$. Während die \ac{MA}
+diese Negation mit unterschiedlichen Drehrichtungskonventionen erklärt, kompensiert sie nach
+diesem Befund die invertierende Strommessung des \ac{EVM} (\cref{tab:vorzeichen}).
 
 \begin{table}[H]
   \centering

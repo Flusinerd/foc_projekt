@@ -2,13 +2,13 @@
 \label{ch:verifikation}
 
 Der Äquivalenznachweis in \cref{sec:aequivalenz} zeigt, dass sich die Bibliothek wie das
-Altmodell verhält. Er gilt aber nur für den Stand P1a und nur im Vergleich mit dem Altmodell.
-Für alle späteren Änderungen braucht es Tests, die die Anforderungen an einzelne Komponenten
-direkt prüfen. Dafür wurden die vier \ac{MIL}-Tests der \ac{MA} auf die Bibliothek übertragen
-(\cref{sec:mil_uebertragung}). Nach der Reglerkorrektur beanstandete einer der Tests ein
-Verhalten, das bei einem \ac{PI}-Regler zu erwarten ist. Wie die Prüfung angepasst wurde und wie
-die Baselines gepflegt werden, beschreibt \cref{sec:mil_baselines}. \Cref{sec:mil_ergebnisse}
-fasst die Ergebnisse über alle Stände zusammen.
+Altmodell verhält; er gilt aber nur für den Stand P1a und nur im Vergleich mit dem Altmodell.
+Weil es für alle späteren Änderungen Tests braucht, die die Anforderungen an einzelne
+Komponenten direkt prüfen, wurden die vier \ac{MIL}-Tests der \ac{MA} auf die Bibliothek
+übertragen (\cref{sec:mil_uebertragung}). Nach der Reglerkorrektur beanstandete einer der Tests
+ein Verhalten, das bei einem \ac{PI}-Regler zu erwarten ist. Wie die Prüfung angepasst wurde und
+wie die Baselines gepflegt werden, beschreibt \cref{sec:mil_baselines}, bevor
+\cref{sec:mil_ergebnisse} die Ergebnisse über alle Stände zusammenfasst.
 
 % ---------------------------------------------------------------
 \section{Anforderungen und Tests der Masterarbeit}
@@ -17,10 +17,10 @@ fasst die Ergebnisse über alle Stände zusammen.
 Die \ac{MA} sichert sechs ihrer neun Anforderungen mit vier Testfällen in Simulink Test ab
 (\cref{tab:mil_ma}). Jeder Test besteht aus einem Test-Harness, der an einem Block des Modells
 hängt, und einem Testfall in der Testdatei \datei{Testfile\_F2838.mldatx}. Alle vier Harnesses
-sind gleich aufgebaut. Der Block \block{Test Sequence} erzeugt die Eingangssignale des
-geprüften Blocks schrittweise. Der Block \block{Test Assessment} bewertet dessen Ausgänge mit
-\texttt{verify}-Anweisungen, die jeweils an eine Bedingung (\emph{When}) geknüpft sind.
-\Cref{tab:mil_inhalt} fasst zusammen, was die Tests prüfen.
+sind gleich aufgebaut: Der Block \block{Test Sequence} erzeugt die Eingangssignale des
+geprüften Blocks schrittweise, und der Block \block{Test Assessment} bewertet dessen Ausgänge mit
+\texttt{verify}-Anweisungen, die jeweils an eine Bedingung (\emph{When}) geknüpft sind. Was die
+Tests prüfen, fasst \cref{tab:mil_inhalt} zusammen.
 
 \begin{table}[H]
   \centering
@@ -50,14 +50,13 @@ geprüften Blocks schrittweise. Der Block \block{Test Assessment} bewertet desse
 \end{table}
 
 Die Tests sind vom Typ \emph{Baseline}: Neben den \texttt{verify}-Prüfungen vergleicht der
-Test Manager die geloggten Ausgänge mit einer gespeicherten Referenz. In der Testdatei der
-\ac{MA} sind keine Anforderungen verknüpft. Die Anforderungsnummern stehen nur im Namen des
-Testfalls. Laut Namen deckt der Freemode-Test drei Anforderungen ab (SW\_ANF\_01, 07 und 08).
+Test Manager die geloggten Ausgänge mit einer gespeicherten Referenz. Anforderungen sind in der
+Testdatei der \ac{MA} nicht verknüpft; ihre Nummern stehen nur im Namen des Testfalls. Laut Namen deckt der Freemode-Test drei Anforderungen ab (SW\_ANF\_01, 07 und 08).
 
-Als Referenz wurde die Original-Testdatei gegen das Altmodell ausgeführt. Alle vier Tests
-bestanden, und jede \texttt{verify}-Anweisung wurde mindestens einmal aktiv. Altmodell und
-Testdatei wurden dabei nicht gespeichert. Die SHA-256-Prüfsummen beider Dateien sind vorher
-und nachher gleich.
+Als Referenz wurde die Original-Testdatei gegen das Altmodell ausgeführt: Alle vier Tests
+bestanden, und jede \texttt{verify}-Anweisung wurde mindestens einmal aktiv. Gespeichert wurden
+Altmodell und Testdatei dabei nicht; die SHA-256-Prüfsummen beider Dateien sind vorher und
+nachher gleich.
 
 % ---------------------------------------------------------------
 \section{Übertragung der Harnesses auf focLib}
@@ -66,8 +65,8 @@ und nachher gleich.
 \subsection{Vorgehen}
 
 Beim Aufbau der Bibliothek werden die Harnesses aus der Modellkopie entfernt
-(\cref{sec:p1a}). Sie wurden auf den gleichnamigen Blöcken der Bibliothek neu
-angelegt, und zwar mit zwei Skripten:
+(\cref{sec:p1a}); auf den gleichnamigen Blöcken der Bibliothek wurden sie mit zwei
+Skripten neu angelegt:
 
 \begin{itemize}
   \item \skript{foc\_build\_harnesses} lädt das Altmodell, ohne es zu speichern,
@@ -89,7 +88,7 @@ eine Prüfung, deren Bedingung nie eintritt, zwar nicht fehlschlägt, aber auch 
 \subsection{Übertragungsfehler}
 
 Der erste Lauf der übertragenen Tests zeigte vier Unterschiede zwischen altem und neuem
-Harness (\cref{tab:mil_uebertragung}). Alle wurden im Skript behoben.
+Harness (\cref{tab:mil_uebertragung}), die alle im Skript behoben wurden.
 
 \begin{table}[H]
   \centering
@@ -138,9 +137,9 @@ den unkorrigierten Reglern des Stands P1a simuliert. Alle vier Tests bestanden.
 \subsection{Befund SW\_ANF\_05 nach der Reglerkorrektur}
 
 Im Stand P1b.1 schlug im Test SW\_ANF\_05 die Prüfung \texttt{DesiredTorqueNegative}
-fehl. Sie verlangt $i_{q,\mathrm{ref}} \le 0$, sobald die
-Istdrehzahl über dem Sollwert liegt. \Cref{tab:sw_anf_05} zeigt den Verlauf um den
-Sollwertsprung von 1 auf 0 bei $t = \SI{2}{\second}$.
+fehl, die $i_{q,\mathrm{ref}} \le 0$ verlangt, sobald die Istdrehzahl über dem Sollwert
+liegt. Den Verlauf um den Sollwertsprung von 1 auf 0 bei $t = \SI{2}{\second}$ zeigt
+\cref{tab:sw_anf_05}.
 
 \begin{table}[H]
   \centering
@@ -202,19 +201,19 @@ jede \texttt{verify}-Anweisung im Testverlauf weiterhin aktiv wird
 
 \subsection{Neue Baselines}
 
-Die Baselines der \ac{MA} wurden nicht übernommen. Sie bilden das unkorrigierte
-Reglerverhalten ab, und der Test SW\_ANF\_05 hätte gegen sie in jedem korrigierten Stand
-versagt. Stattdessen nimmt \skript{foc\_build\_mil\_tests} die Baselines im Stand P1b.1 mit
+Die Baselines der \ac{MA} wurden nicht übernommen, weil sie das unkorrigierte
+Reglerverhalten abbilden und der Test SW\_ANF\_05 gegen sie in jedem korrigierten Stand
+versagt hätte. Stattdessen nimmt \skript{foc\_build\_mil\_tests} die Baselines im Stand P1b.1 mit
 dem Profil \texttt{datasheet} neu auf und legt sie unter \datei{tests/baselines/} ab. Von da
-an hatten Baseline und \texttt{verify}-Prüfungen verschiedene Aufgaben. Die
+an hatten Baseline und \texttt{verify}-Prüfungen verschiedene Aufgaben: Die
 \texttt{verify}-Prüfungen bilden die Anforderung ab und sollen in jedem Stand bestehen. Die
 Baseline hält dagegen das Verhalten eines geprüften Stands fest und meldet jede Änderung am
 Ausgang, auch eine gewollte; sie ist ein Regressionstest und kein Nachweis der Anforderung.
 
 Für die Pflege gilt deshalb die Regel, dass eine Baseline nur nach einer gewollten und
 dokumentierten Verhaltensänderung neu aufgenommen wird. Dafür gibt es das Skript
-\skript{foc\_recapture\_\allowbreak baseline}. Es entfernt die alten Kriterien eines einzelnen
-Testfalls und nimmt sie im aktuellen Stand neu auf. Vorher wird die Abweichung mit
+\skript{foc\_recapture\_\allowbreak baseline}, das die alten Kriterien eines einzelnen
+Testfalls entfernt und sie im aktuellen Stand neu aufnimmt. Vorher wird die Abweichung mit
 \skript{foc\_plot\_baseline\_diff} sichtbar gemacht und bewertet.
 
 \subsection{Anpassung an die Bremsstrom-Grenze (A2)}
@@ -249,7 +248,7 @@ Vor der Inbetriebnahme wurde auch die Obergrenze des Drehzahlreglers parametrier
 SW\_ANF\_05 wich aber ab. Wie \cref{fig:mil_baseline} zeigt, läuft die Baseline bis zur
 alten Grenze von \SI{1}{PU}, während der neue Stand auf \SI{0,1}{PU} begrenzt ist und nach
 \SI{2}{\second} schneller auf null geht, weil weniger Integralanteil aufgeladen ist. Sonst sind
-beide Verläufe deckungsgleich. Die Abweichung ist die beabsichtigte Folge der Änderung. Die
+beide Verläufe deckungsgleich. Die Abweichung ist die beabsichtigte Folge der Änderung; die
 Baseline wurde danach mit \skript{foc\_recapture\_baseline} neu aufgenommen.
 
 \begin{figure}[H]
@@ -265,10 +264,10 @@ Baseline wurde danach mit \skript{foc\_recapture\_baseline} neu aufgenommen.
 \section{Ergebnisse}
 \label{sec:mil_ergebnisse}
 
-\Cref{tab:mil_verlauf} zeigt die Ergebnisse der \ac{MIL}-Tests über die Entwicklung. Die
-Tests mit dem Profil \texttt{datasheet} laufen über den Test Manager mit
-\texttt{verify}-Prüfungen und Baseline-Vergleich. Die Läufe mit dem Profil
-\texttt{legacy\_f2838} und den Reglern des Stands P1a prüfen nur die
+\Cref{tab:mil_verlauf} zeigt die Ergebnisse der \ac{MIL}-Tests über die Entwicklung. Während
+die Tests mit dem Profil \texttt{datasheet} über den Test Manager mit
+\texttt{verify}-Prüfungen und Baseline-Vergleich laufen, prüfen die Läufe mit dem Profil
+\texttt{legacy\_f2838} und den Reglern des Stands P1a nur die
 \texttt{verify}-Anweisungen.
 
 \begin{table}[H]
@@ -314,11 +313,11 @@ die neue Überspannungs- und Überstromabschaltung liegt außerhalb der geprüft
 lässt die Harnesses unberührt; diese Schutzfunktionen werden mit eigenen Skripten geprüft
 (\cref{ch:schutz}). Einen SafeState-Taster gibt es im Versuchsaufbau nicht mehr, der Eingang
 (GPIO30) blieb in Firmware und Test aber unverändert, sodass der Test SW\_ANF\_03 eine
-Logik die im Aufbau nicht ausgelöst werden kann.
+Logik prüft, die im Aufbau nicht ausgelöst werden kann.
 
 Die Prüfung von SW\_ANF\_05 weicht jetzt in zwei Punkten vom Wortlaut der \ac{MA} ab
 (Einschwingzeit, Toleranz \num{0,03}); schon vorher passte der Anforderungstext nicht mehr
-zum Modell (\cref{sec:befunde}). Die Baselines stammen aus dem eigenen Modell. Sie zeigen
+zum Modell (\cref{sec:befunde}). Die Baselines stammen aus dem eigenen Modell; sie zeigen
 Änderungen an, belegen aber nicht, dass das Verhalten richtig ist; dafür bleiben die
 \texttt{verify}-Prüfungen und die Bewertung der Zeitverläufe. Schließlich gibt die \ac{MA}
 für die geprüften Blöcke 92 bis \SI{100}{\percent} Decision Coverage an, für die

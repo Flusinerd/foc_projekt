@@ -19,15 +19,15 @@ der die Firmware in der Strom-\ac{ISR} anhalten ließ und dessen Eingrenzung
 \subsection{Aufbau}
 
 Die Firmware nutzt das \ac{CAN}-Modul A des Mikrocontrollers auf GPIO4/5. Ein galvanisch
-getrennter Transceiver (ISO1050, \cite{ti_iso1050}) verbindet es mit dem Bus. Seine Busseite wird über eine
+getrennter Transceiver (ISO1050, \cite{ti_iso1050}) verbindet es mit dem Bus; seine Busseite wird über eine
 eigene \SI{5}{\volt}-Versorgung (VCC2) gespeist \hwteil{CAN-Schnittstelle}. Die Bitrate beträgt
 \SI{1}{\mega\bit\per\second}; bei \SI{200}{\mega\hertz} Systemtakt und Prescaler 20 ergeben
 sich 10 Zeitquanten je Bit (TSEG1 = 5, TSEG2 = 4, SJW = 2); zum Aufbau eines \ac{CAN}-Bits
 siehe \cite[S.~60\,f.]{zimmermann2014}. Auf der
 PC-Seite dient ein USB-CAN-Adapter (CANable mit candleLight-Firmware) als Gegenstelle.
 
-Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}). Sie sind in Blöcken des
-\block{Input Controller} konfiguriert und bleiben unverändert in Betrieb.
+Aus der \ac{MA} stammen vier Botschaften (\cref{tab:can_ma}), die in Blöcken des
+\block{Input Controller} konfiguriert sind und unverändert in Betrieb bleiben.
 
 \begin{table}[H]
   \centering
@@ -84,7 +84,7 @@ der Error Frames des Adapters.
 Im Altmodell senden \texttt{0x110} und \texttt{0x111} über dieselbe Mailbox.
 Teilen sich zwei Botschaften eine Mailbox, kann die zweite die erste überschreiben, bevor diese
 gesendet ist. \skript{foc\_can\_mailboxes} legt \texttt{0x111} auf eine eigene
-Mailbox (\cref{tab:can_ma}). Das Skript prüft vorher, dass sie frei ist. Im erzeugten Code
+Mailbox (\cref{tab:can_ma}), nachdem es geprüft hat, dass sie frei ist. Im erzeugten Code
 liegen die beiden Botschaften jetzt auf den Mailboxen 2 und 3, auf dem Bus kommen sie getrennt
 im \SI{200}{\milli\second}-Takt an.
 
@@ -125,7 +125,7 @@ begrenzte die Stufe des Potentiometerbetriebs einen Sollwert von \SI{2000}{\per\
 \skript{foc\_add\_focp} legt auf der obersten Ebene von \datei{app\_speed} ein Subsystem
 \block{FOCP} an. Es läuft im Takt der Drehzahlregelung (\SI{2}{\kilo\hertz}) und ruft den
 C-Code über eine MATLAB Function mit \texttt{coder.ceval} auf, und zwar nur im erzeugten
-Code. In der Simulation gibt der Block \enquote{nicht aktiv} aus. Ein \block{Switch} vor dem
+Code; in der Simulation gibt der Block \enquote{nicht aktiv} aus. Ein \block{Switch} vor dem
 Sollwerteingang der \block{Speed Control} und ein \block{OR}-Block am Freemode-Eingang verbinden
 den Block mit der Regelung. \datei{focLib} bleibt dabei unverändert. Weil der Block in der
 Simulation keine Wirkung hat, ergab der Äquivalenznachweis zum Altmodell weiterhin keine
@@ -199,7 +199,7 @@ arbeitet nur in der Betriebsart Drehzahlregelung.
 \subsection{Umschaltung zwischen Potentiometer und FOC Studio}
 
 Ohne \ac{FOCP}-Verkehr verhält sich die Firmware wie bisher, der Sollwert kommt vom
-Potentiometer. Die erste empfangene \ac{FOCP}-Nachricht schaltet auf FOC Studio um. Ab dann
+Potentiometer. Die erste empfangene \ac{FOCP}-Nachricht schaltet auf FOC Studio um, und ab dann
 gilt:
 
 \begin{itemize}
@@ -213,7 +213,7 @@ gilt:
     ist erst nach der Quittierung möglich.
 \end{itemize}
 
-Die Umschaltung gilt bis zum nächsten Neustart. Ein Rückfall auf das Potentiometer ist nicht
+Die Umschaltung gilt bis zum nächsten Neustart, ein Rückfall auf das Potentiometer ist nicht
 vorgesehen. Bei einem Verbindungsabbruch hält der Antrieb deshalb an, statt auf einen anderen
 Sollwert zu wechseln.
 
@@ -251,8 +251,8 @@ bestehenden Bus-off einmal beim Start.
 \subsection{Telemetrie}
 
 FOC Studio kann bis zu acht Signale gleichzeitig mitschreiben. Die Firmware liefert die
-15 Signale aus \cref{tab:telem}. Sie werden als 16-Bit-Ganzzahlen mit festem
-Skalierungsfaktor übertragen.
+15 Signale aus \cref{tab:telem}, die als 16-Bit-Ganzzahlen mit festem
+Skalierungsfaktor übertragen werden.
 
 \begin{table}[H]
   \centering
@@ -282,14 +282,14 @@ dass Aufgaben niedrigerer Priorität noch zum Zug kommen. Die Laufzeit der \ac{I
 wurde nicht gemessen.
 
 Die erreichbare Abtastrate begrenzt der Bus, nicht die Firmware. Für $n$ Signale braucht
-jeder Abtastwert $\lceil n/3 \rceil$ Rahmen. Bei \SI{1}{\mega\bit\per\second} lassen sich
+jeder Abtastwert $\lceil n/3 \rceil$ Rahmen, und bei \SI{1}{\mega\bit\per\second} lassen sich
 etwa 8000 Rahmen je Sekunde übertragen. Vier Signale brauchen zwei Rahmen und lassen sich
-mit höchstens etwa \SI{4}{\kilo\hertz} übertragen. FOC Studio muss in diesem Fall
-einen Teiler von mindestens 5 einstellen.
+mit höchstens etwa \SI{4}{\kilo\hertz} übertragen, sodass FOC Studio in diesem Fall
+einen Teiler von mindestens 5 einstellen muss.
 
 Für die Telemetrie bekam die Bibliothek neue Ausgänge: die $dq$-Ströme aus dem
 \block{Torque Controller}, die Temperatur der Leistungsstufe und die Zwischenkreisspannung
-vor dem Runden. Im Modell lag sie bisher nur als ganze Zahl in Volt vor. Unterspannungs\-erkennung
+vor dem Runden. Im Modell lag sie bisher nur als ganze Zahl in Volt vor; Unterspannungs\-erkennung
 und \texttt{0x110} nutzen weiter den gerundeten Wert. Der Block \block{FOCP} liest außerdem
 den Strom-Sollwert am Ausgang der \block{Speed Control} und speist zugleich deren Eingänge.
 Die so entstandene algebraische Schleife löst ein \block{Unit Delay} im gelesenen
@@ -299,8 +299,8 @@ Strom-Sollwert auf.
 
 Die Regelparameter sind im Modell feste Werte. Damit FOC Studio sie zur Laufzeit ändern
 kann, macht \skript{foc\_tunable\_params} sie für die Codegenerierung zu globalen Variablen
-(\texttt{ExportedGlobal}). Die Anbindung meldet sie beim Start in SI-Einheiten an FOC
-Studio. Ein Schreibzugriff wird in \ac{PU} umgerechnet und in die Variable geschrieben.
+(\texttt{ExportedGlobal}). Während die Anbindung sie beim Start in SI-Einheiten an FOC
+Studio meldet, wird ein Schreibzugriff in \ac{PU} umgerechnet und in die Variable geschrieben.
 Wirksam sind:
 
 \begin{itemize}
@@ -312,14 +312,14 @@ Wirksam sind:
     (\cref{sec:schutz_strom}).
 \end{itemize}
 
-Die Verstärkungen werden im Modell in Festkomma gerechnet. Ihr Datentyp darf deshalb nicht
+Weil die Verstärkungen im Modell in Festkomma gerechnet werden, darf ihr Datentyp nicht
 aus dem Startwert abgeleitet werden, sonst passt er nur zu diesem. \skript{foc\_focp\_tunable}
 setzt feste Datentypen mit Reserve nach oben. Die \ac{MIL}-Tests bestanden auch mit der
 geänderten Quantisierung.
 
 Der Befehl \enquote{Standardwerte laden} stellt die in die Firmware übersetzten Werte wieder
 her, nicht die Standardwerte der Protokolltabelle. Dort steht für die Untergrenze des
-Strom-Sollwerts \SI{-5}{\ampere}. Dieser Wert würde ein Bremsen erlauben, dessen Energie ein
+Strom-Sollwerts \SI{-5}{\ampere}, ein Wert, der ein Bremsen erlauben würde, dessen Energie ein
 Labornetzteil nicht aufnehmen kann (\cref{sec:schutz_regler}).
 
 Die übrigen Parameter der Protokolltabelle, zum Beispiel Motordaten, haben in der Firmware
@@ -355,8 +355,8 @@ einzelner Kombinationen eingegrenzt (\cref{tab:ipc_eingrenzung}).
   \end{tabular}
 \end{table}
 
-Auslöser war der zusätzliche Eintrag in der Parametertabelle. Der Protokollcode hängt
-an keiner Stelle von der Anzahl der Parameter ab. Der Eintrag verschiebt aber die
+Auslöser war der zusätzliche Eintrag in der Parametertabelle. Obwohl der Protokollcode an
+keiner Stelle von der Anzahl der Parameter abhängt, verschiebt der Eintrag die
 Speicheraufteilung (\texttt{.const} um 66 Wörter,
 \texttt{.text} und \texttt{.bss} um wenige Wörter). Das deutete auf einen bereits vorhandenen Fehler hin,
 der erst durch die Verschiebung sichtbar wurde.
@@ -375,14 +375,14 @@ erstmals ohne Reset beobachten.
 Im hängenden Zustand stand der Programmzähler in einer Warteschleife der Funktion
 \texttt{MW\_IPC\_Write}, aufgerufen aus der Strom-\ac{ISR}. Die Funktion gehört zu den
 \ac{IPC}-Schreibblöcken der \ac{MA}, die Messwerte an den \ac{CM}-Kern senden; sie wartet,
-bis das Mutex-Flag des Kanals frei ist. Auf dem
-\ac{CM}-Kern läuft in diesem Aufbau aber kein Programm. Die Strom-\ac{ISR} kam aus der
+bis das Mutex-Flag des Kanals frei ist. Da auf dem
+\ac{CM}-Kern in diesem Aufbau aber kein Programm läuft, kam die Strom-\ac{ISR} aus der
 Schleife nicht mehr heraus, und alle Aufgaben niedrigerer Priorität standen still:
 Drehzahlregelung, \ac{CAN}, Potentiometer und LED.
 
 Die Steuerwörter der \ac{IPC} zeigten zusätzlich, dass einer der Kanäle nicht initialisiert
 war. Wahrscheinlich zeigt der Handle des betroffenen Blocks auf eine falsche Adresse,
-deren Inhalt von der Speicheraufteilung abhängt. Das würde erklären, warum ein zusätzlicher
+deren Inhalt von der Speicheraufteilung abhängt, was erklären würde, warum ein zusätzlicher
 Parameter den Fehler auslöst. Bewiesen ist diese Erklärung nicht.
 
 \subsection{Behebung}
@@ -423,7 +423,7 @@ PCs kam kein einziges Byte an. Variiert wurden:
     Wiederholung mit den korrekten \SI{200}{\mega\hertz}.
 \end{itemize}
 
-Im erzeugten Code sind Pin-Zuordnung, Baudrate und Sender richtig eingestellt. Die
+Im erzeugten Code sind Pin-Zuordnung, Baudrate und Sender richtig eingestellt, und die
 Heartbeat-LED zeigte, dass das Programm lief. Auf der Firmwareseite wurde also kein Fehler
 gefunden. Die Ursache wird in der Verbindung zwischen Mikrocontroller und FT2232 oder in der
 Konfiguration des FT2232 vermutet. Das ist eine Frage der Hardware und gehört zum

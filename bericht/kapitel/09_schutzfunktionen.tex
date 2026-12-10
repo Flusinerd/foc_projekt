@@ -61,16 +61,16 @@ Parameter (\texttt{ctrl\_limits.\allowbreak Iq\_min}, \texttt{ctrl\_limits.\allo
 tragen sie die Skripte \skript{foc\_param\_\allowbreak brake\_limit} und
 \skript{foc\_param\_\allowbreak speed\_upper} ein.
 
-\paragraph{Untergrenze.} Ein negativer Sollwert bremst den Motor. Die Bremsenergie fließt in
-den Zwischenkreis zurück. Ein Labornetzteil kann diesen Strom nicht aufnehmen, und einen
-Bremschopper hat die Leistungsstufe nicht \hwteil{Hardware-Review}. Die Zwischenkreisspannung
-würde dann steigen. Im Profil \texttt{datasheet} gilt deshalb $i_{q,\min} = 0$. Der Motor
+\paragraph{Untergrenze.} Ein negativer Sollwert bremst den Motor, wobei die Bremsenergie in
+den Zwischenkreis zurückfließt. Weil ein Labornetzteil diesen Strom nicht aufnehmen kann und
+die Leistungsstufe keinen Bremschopper hat \hwteil{Hardware-Review}, würde die
+Zwischenkreisspannung dann steigen. Im Profil \texttt{datasheet} gilt deshalb $i_{q,\min} = 0$. Der Motor
 wird nicht gebremst, sondern läuft bei einer Verringerung des Sollwerts frei aus.
 
 \paragraph{Obergrenze.} Die alte Grenze von \SI{1}{PU} entspricht dem vollen
-Bezugsstrom von \SI{56}{\ampere}. Das liegt über dem Nennstrom des Motors
+Bezugsstrom von \SI{56}{\ampere}, der über dem Nennstrom des Motors
 (\SI{17,6}{\ampere}) und über dem Grenzwert der Leistungsstufe in der Konfiguration
-(\SI{30}{\ampere}). Für die Inbetriebnahme gilt im Profil \texttt{datasheet}
+(\SI{30}{\ampere}) liegt. Für die Inbetriebnahme gilt im Profil \texttt{datasheet}
 $i_{q,\max} = \SI{0,1}{PU} \approx \SI{5,6}{\ampere}$. \skript{test\_config} prüft, dass
 $i_{q,\max} \cdot I_\mathrm{base}$ den Grenzwert der Leistungsstufe nicht überschreitet. Im
 erzeugten Code steht die Grenze als Festkommawert $13107/2^{17} = \num{0,1}$. Auf der
@@ -124,7 +124,7 @@ nach \SI{175}{\milli\second}.
 
 Bei Potentiometerstellung null zuckte der Motor etwa alle \SI{20}{\second}, immer in dieselbe
 Richtung. Der Drehzahlregler erhält in dieser Stellung einen kleinen positiven Sollwert aus
-Offset und Rauschen des Potentiometers. Sein Integralanteil summiert diesen Wert auf, bis das
+Offset und Rauschen des Potentiometers, den sein Integralanteil aufsummiert, bis das
 Moment den Rotor losbricht. Wegen $i_{q,\min} = 0$ kann der Regler danach nicht in die
 Gegenrichtung ausgleichen.
 
@@ -207,8 +207,8 @@ Abtastfenster zu kurz, wird der Kondensator nicht vollständig geladen, und der 
 vom vorherigen Kanal ab. An den \ac{ADC}-Eingängen der Steuerplatine sind keine
 Kondensatoren bestückt, die die Ladung liefern könnten \hwteil{Hardware-Review}.
 
-Die Fenster im Altmodell lagen bei \SIrange{35}{75}{\nano\second}. Für die
-Phasenströme waren es \SI{65}{\nano\second}, weniger als das Minimum von
+Die Fenster im Altmodell lagen bei \SIrange{35}{75}{\nano\second}, für die
+Phasenströme bei \SI{65}{\nano\second}, weniger als das Minimum von
 \SI{75}{\nano\second} bei 12 Bit und einer Quellimpedanz von höchstens \SI{50}{\ohm}
 \cite[Abschn.~7.11.2.3.5]{ti_f2838x_dm}. Die Offsetkalibrierung der Ströme
 verwendete außerdem ein anderes Fenster als die Messung. \skript{foc\_adc\_acquisition} setzt
@@ -232,8 +232,8 @@ nicht auf, verfälscht aber Regelung und Überstromschutz. Die Leistungsstufe mi
 $i_C$ \hwteil{Hardware-Review}.
 
 \skript{foc\_third\_current} liest $i_C$ über einen weiteren \ac{ADC}-Kanal ein, ausgelöst
-vom selben \ac{PWM}-Ereignis wie $i_A$ und $i_B$. Die Regelung verwendet weiterhin $i_A$ und
-$i_B$. Den Offset von $i_C$ bildet der C-Code in den ersten \SI{500}{\milli\second} nach dem
+vom selben \ac{PWM}-Ereignis wie $i_A$ und $i_B$, während die Regelung weiterhin $i_A$ und
+$i_B$ verwendet. Den Offset von $i_C$ bildet der C-Code in den ersten \SI{500}{\milli\second} nach dem
 Start, sodass die Offsetkalibrierung des Modells unverändert bleibt und der
 Äquivalenznachweis weiter keine Abweichung ergibt. Gilt $|i_A + i_B + i_C| > \SI{3}{\ampere}$
 in 20 aufeinanderfolgenden Abtastungen (\SI{1}{\milli\second}), löst die Firmware einen Trip
@@ -317,7 +317,7 @@ freigegebenem Motor von \SI{24}{\volt} auf \SI{31}{\volt} erhöht und wieder ges
 Da die Firmware etwa \SI{0,33}{\volt} mehr misst als das Multimeter an den Klemmen, wird
 schon bei etwa \SI{29,7}{\volt} an den Klemmen abgeschaltet.
 
-Der \block{Input Controller} läuft mit einer Abtastzeit von \SI{0,2}{\second}. Das genügt,
+Die Abtastzeit des \block{Input Controller} von \SI{0,2}{\second} genügt,
 solange der Antrieb nicht bremst ($i_{q,\min} = 0$) und so keine Energie in den
 Zwischenkreis zurückspeist. Gegen Rückspeisung beim Bremsen ist diese Abtastung zu langsam;
 ein solcher Schutz gehört in die Hardware \hwteil{Hardware-Review}. Eine Abschaltung
@@ -330,9 +330,9 @@ Die Unterspannungserkennung stammt unverändert aus der \ac{MA}. Sie rundet $U_\
 auf ganze Volt und meldet Unterspannung bei höchstens \SI{17}{\volt}, also bei einem
 Messwert unter \SI{17,5}{\volt}. Eine Hysterese gibt es nicht. Auf der Hardware wurde der
 Fehler bei \SI{17,44}{\volt} gesetzt und bei \SI{17,83}{\volt} selbstständig wieder
-gelöscht. In diesem Versuch gab es je einen Wechsel in jede Richtung. Liegt die Spannung
+gelöscht. In diesem Versuch gab es je einen Wechsel in jede Richtung; liegt die Spannung aber
 länger genau an der Schwelle, kann die Meldung wegen des Rauschens von etwa
-$\pm\SI{0,5}{\volt}$ aber wechseln. Eine Hysterese wie bei der Überspannung ließe sich im
+$\pm\SI{0,5}{\volt}$ wechseln. Eine Hysterese wie bei der Überspannung ließe sich im
 \block{Input Controller} ergänzen.
 
 % ---------------------------------------------------------------
@@ -445,7 +445,7 @@ null, und der Motor lief frei aus. Die Reaktionszeit setzt sich aus dem Timeout 
 \SI{100}{\milli\second}) zusammen. Eine neue Freigabe war erst nach der Quittierung möglich.
 
 Der SafeState-Eingang (GPIO30) der \ac{MA} ist in Firmware, Modell und \ac{MIL}-Test
-unverändert. Einen Taster an diesem Eingang gibt es im Aufbau nicht mehr. Als Not-Aus dient
+unverändert, einen Taster an diesem Eingang gibt es im Aufbau aber nicht mehr. Als Not-Aus dient
 das Abschalten des Labornetzteils. Der Sicherheitsdialog von FOC Studio fragt vor der ersten
 Freigabe entsprechend ab, dass sich der Ausgang des Netzteils sofort abschalten lässt
 (\cref{ch:focstudio}).
