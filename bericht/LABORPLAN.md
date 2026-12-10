@@ -16,7 +16,9 @@ Diese Firmware-Varianten vorher bauen (über `foc_flash` mit Testfunktion, ohne 
 Außerdem: in `focp_test` eine Sprungfolge mit **kleinen** Sprüngen anlegen (B1) und je ein Skript für die Komparator-Register (A2) und die PLL-/Stack-Prüfung (C3, C4) per JTAG bereithalten (`ccs_read_*_noreset.js` als Vorlage).
 
 **Im Labor ablesen und fotografieren (für das Literaturverzeichnis):**
-- Typenschild des Motors: vollständige Bezeichnung (z. B. „ECI 63.60-K1-…“) und Sachnummer → passendes ebm-papst-Datenblatt für `ebmpapst_eci6360`
+- Typenschild des Motors: vollständige Bezeichnung (z. B. „ECI 63.60-K1-…“) und Sachnummer → passendes ebm-papst-Datenblatt für `ebmpapst_eci6360`; außerdem **Nennstrom und Nennmoment** notieren (Review m2: Bericht nennt 17,6 A, Lauf B in Kap. 5 impliziert ≈ 25 A)
+- Am Build-Rechner: Version des mit dem C2000 Blockset gelieferten TI-Compilers und der C2000Ware notieren (Review §4, Kap. 7.3.4)
+- **Für jede Messung** den Commit-Hash bzw. Tag der geflashten Firmware im Messprotokoll festhalten (Review §4)
 - ~~MOSFET-Typ~~ erledigt: laut Stückliste SLVC817 CSD19532Q5B, V_GS(th) = 2,2–3,2 V
 
 Messmittel notieren (Typ, Genauigkeitsklasse): Oszilloskop TDS2024B, Tastköpfe, Multimeter, Netzteil. Für A3 ein **Differenztastkopf** oder zwei Kanäle mit Math-Funktion (CH1 − CH2).
@@ -80,6 +82,11 @@ Messmittel notieren (Typ, Genauigkeitsklasse): Oszilloskop TDS2024B, Tastköpfe,
 - **Durchführung:** R zwischen zwei Klemmen (4-Leiter oder Strom-/Spannungsmessung mit Netzteil), L mit LCR-Meter oder Spannungssprung über zwei Klemmen bei blockiertem Rotor (Zeitkonstante am Oszilloskop).
 - **Auswertung:** Bestätigt die Annahme „Datenblatt = Klemmenwerte, je Strang die Hälfte“?
 
+### B8 Störverhalten des Stromreglers (M7)
+- **Hintergrund:** Der Stromregler ist nach dem Betragsoptimum ausgelegt, obwohl T_1/T_σ ≈ 23 weit außerhalb der Randbedingung T_1 ≤ 4·T_σ liegt (Schröder/Böcker S. 49). Störgrößen werden dann nur mit T_n ≈ 1,7 ms ausgeregelt. Die wichtigste Störgröße ist die Verkopplung u_d ≈ −ω·L·i_q.
+- **Durchführung:** Telemetrie mit Teiler 1–2, nur i_d,ref und i_d (ggf. u_d): (a) Anlauf 0 → 2500 1/min an der Stromgrenze, (b) Sollwertsprung 2500 → 1500 → 2500 1/min.
+- **Auswertung:** Maximale Abweichung von i_d während der Beschleunigung und Zeit bis zum Ausregeln. Vergleich mit der Simulation (Lauf C) bei gleicher Drehzahl. Ergebnis entscheidet, ob im Bericht eine Entkopplung/Vorsteuerung empfohlen wird (Schröder/Böcker Abschn. 6.4).
+
 ---
 
 ## C. Ergänzende Messungen (wenn Zeit bleibt)
@@ -93,6 +100,18 @@ Messmittel notieren (Typ, Genauigkeitsklasse): Oszilloskop TDS2024B, Tastköpfe,
 | C5 | Software-Überstrom mit 2 A wiederholen, mit V2 den auslösenden Wert festhalten | m9 belegen |
 | C6 | Unterspannung: Spannung langsam um 17,5 V pendeln lassen | Flattern ohne Hysterese zeigen oder ausschließen |
 | C7 | UART: SCI-TX-Pin und FT2232-Eingang mit Oszilloskop | Ursache für „kein Byte“ eingrenzen (Hardwareteil) |
+
+---
+
+## D. Am Build-Rechner (MATLAB, ohne Aufbau)
+
+Diese Punkte aus dem Review brauchen keine Hardware, aber den Rechner mit MATLAB/Simulink. Sie lassen sich gut erledigen, während Messungen laufen.
+
+| Nr. | Aufgabe | Review |
+|---|---|---|
+| D1 | **Gegenprobe zum Äquivalenznachweis:** `foc_check_equivalence` einmal mit absichtlich veränderter Bibliothek laufen lassen (z. B. letzte Stelle eines K_p im Arbeitsspeicher) – erwartet: Abweichung ≠ 0 | M3 |
+| D2 | **Code-Vergleich:** Code für Altmodell und `app_speed` (Profil `legacy_f2838`) erzeugen und die `.c`-Dateien vergleichen (bis auf Pfade, Zeitstempel, Modellnamen) | M3 |
+| D3 | **Plot-Benchmark wiederholen:** je Einstellung mehrere Läufe, Mittelwert und Streuung bzw. P95 der Bildzeit festhalten (Programm im Git-Verlauf ab `301f22c`) | m16 |
 
 ---
 
