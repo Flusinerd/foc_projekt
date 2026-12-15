@@ -4,6 +4,7 @@
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -154,11 +155,21 @@ private:
     ScopeBuffer scope_;
     uint16_t scopeDiv_ = 20;
     std::atomic<bool> scopeRun_{false};
+    // Telemetry frames may arrive out of order: the drive sends from several CAN message objects
+    // and the controller transmits pending objects by number, not by age (found 2026-12-15:
+    // reordering by up to ~7 frames at 10-20 kHz). Samples are therefore assembled per 8-bit
+    // sequence number and released in sequence order through a short reorder window.
+    static constexpr uint64_t kReorderWindow = 32;   // samples held back at most
+    void telemDrain(bool force, double dt);           // scopeMx_ held
+    void telemResetState();                           // scopeMx_ held
     int framesPerSample_ = 0;
-    int curSeq_ = -1, lastSeq_ = -1, framesGot_ = 0;
-    uint64_t sampleCounter_ = 0;
+    std::vector<std::vector<float>> asmVals_;         // [seq] values being assembled
+    std::vector<uint32_t> asmMask_;                   // [seq] frames received (bit per frame)
+    bool telemStarted_ = false;
+    uint64_t lateRun_ = 0;                            // consecutive frames that came too late
+    uint64_t nextAbs_ = 0, baseAbs_ = 0;              // next sample to release, first sample
+    std::map<uint64_t, std::vector<float>> ready_;    // complete, waiting for earlier samples
     std::atomic<uint64_t> lost_{0};
-    std::vector<float> pending_;
 
     std::atomic<uint64_t> rxCount_{0};
 };

@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.20)
 project(foc_framework VERSION 0.1.0 LANGUAGES C CXX)
 
 option(FOC_BUILD_GUI   "Build FOC Studio (Qt 6 Widgets, set CMAKE_PREFIX_PATH to the Qt kit)" ON)
@@ -74,6 +74,9 @@ if(FOC_BUILD_TESTS)
     add_executable(test_device host/tests/test_device.cpp)
     target_link_libraries(test_device PRIVATE fochost)
     add_test(NAME device_sim COMMAND test_device)
+    add_executable(test_telem_order host/tests/test_telem_order.cpp)
+    target_link_libraries(test_telem_order PRIVATE fochost)
+    add_test(NAME telem_order COMMAND test_telem_order)
 
     add_executable(test_gsusb host/tests/test_gsusb.cpp)
     target_link_libraries(test_gsusb PRIVATE fochost)

@@ -242,10 +242,7 @@ void Device::configureScope(const std::vector<int>& signalIdx, uint16_t divider,
         int last = 0;
         for (size_t i = 0; i < slots.size(); ++i) if (slots[i] >= 0) last = int(i) + 1;
         framesPerSample_ = (last + FOCP_TELEM_PER_FRAME - 1) / FOCP_TELEM_PER_FRAME;
-        pending_.assign(framesPerSample_ * FOCP_TELEM_PER_FRAME, 0.0f);
-        curSeq_ = lastSeq_ = -1;
-        framesGot_ = 0;
-        sampleCounter_ = 0;
+        telemResetState();
         lost_ = 0;
     }
     if (wasRunning) runScope(true);
@@ -263,8 +260,38 @@ void Device::clearScope()
 {
     std::lock_guard<std::mutex> lk(scopeMx_);
     scope_.reset(scope_.signals, scope_.capacity);
-    lastSeq_ = -1;
-    sampleCounter_ = 0;
+    telemResetState();
+}
+
+void Device::telemResetState()
+{
+    const size_t n = size_t(framesPerSample_) * FOCP_TELEM_PER_FRAME;
+    asmVals_.assign(256, std::vector<float>(n, 0.0f));
+    asmMask_.assign(256, 0u);
+    ready_.clear();
+    telemStarted_ = false;
+    nextAbs_ = baseAbs_ = 0;
+    lateRun_ = 0;
+}
+
+void Device::telemDrain(bool force, double dt)
+{
+    // At the start hold everything back for one window: earlier frames may still come.
+    if (!force && nextAbs_ == baseAbs_ && !ready_.empty() &&
+        ready_.rbegin()->first - ready_.begin()->first < kReorderWindow) return;
+    while (!ready_.empty()) {
+        auto it = ready_.begin();
+        if (it->first != nextAbs_) {
+            // a gap: wait for late frames unless the window is exhausted
+            if (!force && ready_.rbegin()->first - nextAbs_ < kReorderWindow) break;
+            for (uint64_t a = nextAbs_; a < it->first; ++a) asmMask_[a & 0xFF] = 0u;   // drop partial
+            lost_ += it->first - nextAbs_;
+            nextAbs_ = it->first;
+        }
+        scope_.push(double(nextAbs_ - baseAbs_) * dt, it->second.data());
+        ready_.erase(it);
+        ++nextAbs_;
+    }
 }
 
 double Device::telemetryBaseHz() const
@@ -288,29 +315,49 @@ void Device::handleTelem(const focp_msg_t& m)
     if (framesPerSample_ == 0) return;
     const int seq = m.data[0] & 0xFF;
     const int first = m.data[1] & 0xFF;
-    if (first + int(FOCP_TELEM_PER_FRAME) > int(pending_.size())) return;
+    if (asmVals_.size() != 256 || first % FOCP_TELEM_PER_FRAME != 0 ||
+        first + int(FOCP_TELEM_PER_FRAME) > int(asmVals_[0].size())) return;
 
-    if (seq != curSeq_) {               // new sample begins; drop an incomplete previous one
-        if (curSeq_ >= 0 && framesGot_ != 0 && framesGot_ < framesPerSample_) ++lost_;
-        curSeq_ = seq;
-        framesGot_ = 0;
+    // position of this sample relative to the next one to be released
+    // Absolute numbers start high so that the start can still move back (below).
+    if (!telemStarted_) { telemStarted_ = true; nextAbs_ = baseAbs_ = (uint64_t(1) << 32) + uint64_t(seq); }
+    uint64_t rel = uint64_t((seq - int(nextAbs_ & 0xFF)) & 0xFF);
+    if (rel >= 128 && nextAbs_ == baseAbs_ && 256 - rel <= kReorderWindow) {
+        // nothing released yet and the frame belongs to a slightly earlier sample: the first
+        // frames came out of order, so the recording starts earlier
+        nextAbs_ = baseAbs_ = nextAbs_ - (256 - rel);
+        rel = 0;
     }
+    if (rel >= 128) {                   // older than what was already released: too late, dropped
+        if (++lateRun_ <= kReorderWindow) return;
+        // ...unless it keeps happening: the stream jumped (long gap). Release what is held and
+        // continue at this sequence number, with time still increasing.
+        telemDrain(true, dt);
+        ready_.clear();
+        std::fill(asmMask_.begin(), asmMask_.end(), 0u);
+        const uint64_t next = (nextAbs_ & ~uint64_t(0xFF)) + uint64_t(seq) + 256;
+        lost_ += next - nextAbs_;
+        nextAbs_ = next;
+        rel = 0;
+    }
+    lateRun_ = 0;
+    const uint64_t abs = nextAbs_ + rel;
+    if (ready_.count(abs)) return;      // duplicate
+
+    std::vector<float>& v = asmVals_[seq];
     for (int k = 0; k < int(FOCP_TELEM_PER_FRAME); ++k) {
         const int slot = first + k;
         const int sig = slot < int(scope_.signals.size()) ? scope_.signals[slot] : -1;
         const float scale = sig >= 0 ? focp_signal_table[sig].scale : 1.0f;
-        pending_[slot] = focp_get_i16(&m.data[2 + 2 * k]) * scale;
+        v[slot] = focp_get_i16(&m.data[2 + 2 * k]) * scale;
     }
-    if (++framesGot_ < framesPerSample_) return;
+    asmMask_[seq] |= 1u << (first / FOCP_TELEM_PER_FRAME);
+    const uint32_t full = framesPerSample_ >= 32 ? 0xFFFFFFFFu : ((1u << framesPerSample_) - 1u);
+    if ((asmMask_[seq] & full) != full) return;
 
-    if (lastSeq_ >= 0) {
-        const int delta = (seq - lastSeq_) & 0xFF;
-        if (delta > 1) lost_ += delta - 1;
-        sampleCounter_ += delta ? delta : 256;
-    }
-    lastSeq_ = seq;
-    framesGot_ = 0;
-    scope_.push(sampleCounter_ * dt, pending_.data());
+    asmMask_[seq] = 0u;
+    ready_.emplace(abs, v);
+    telemDrain(false, dt);
 }
 
 // --- receive -----------------------------------------------------------------------------
@@ -418,7 +465,10 @@ bool Device::exportCsv(const std::string& path, std::string& error)
 {
     std::ofstream f(path);
     if (!f) { error = "Datei kann nicht geschrieben werden: " + path; return false; }
+    const double dt = scopeSampleTime();
     std::lock_guard<std::mutex> lk(scopeMx_);
+    telemDrain(true, dt);               // release samples still held in the reorder window
+    f.precision(10);                    // default 6 digits: t > 10 s lost the 50 us resolution
     f << "t_s";
     for (int s : scope_.signals)
         if (s >= 0) f << ';' << focp_signal_table[s].name << '_' << focp_signal_table[s].unit;

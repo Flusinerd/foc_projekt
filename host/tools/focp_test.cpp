@@ -7,11 +7,13 @@
 //   ack                                     acknowledge faults
 //   watch <s>                               print state/fault changes and Udc every 0.5 s
 //   record <signals> <div> <s> <csv>        telemetry without enabling the drive
-//   run <rpm> <s> <signals> <div> <csv> --freigabe [--hb-stop <s>]
+//   run <rpm> <s> <signals> <div> <csv> --freigabe [--hb-stop <s>] [--coast <s>]
 //                                           <rpm> may be a step sequence "1000:3,2000:3,0:2" (rpm:s,...)
 //                                           ENABLE, speed reference, record, then reference 0 and
 //                                           DISABLE; stops at once on a fault or on Ctrl+C
 //                                           --hb-stop: heartbeat off <s> after ENABLE (COMM timeout test)
+//                                           --coast: at the end DISABLE at once (freemode, no ramp to 0)
+//                                                    and keep recording <s> (run-down test)
 //
 //   <signals>: comma separated names from focp_signals.def (ia,ib,ic,speed,hall_state,...).
 //   Transport: CANable/candleLight (gs_usb) at 1 Mbit/s, node 1; --sim uses the virtual drive.
@@ -189,7 +191,7 @@ int main(int argc, char** argv)
 {
     std::signal(SIGINT, onSignal);
     bool sim = false, freigabe = false;
-    double hbStop = 0.0;
+    double hbStop = 0.0, coast = 0.0;
     int bitrate = 1000000;
     std::vector<const char*> a;
     for (int i = 1; i < argc; ++i) {
@@ -197,6 +199,7 @@ int main(int argc, char** argv)
         else if (!std::strcmp(argv[i], "--freigabe")) freigabe = true;
         else if (!std::strcmp(argv[i], "--bitrate") && i + 1 < argc) bitrate = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--hb-stop") && i + 1 < argc) hbStop = std::atof(argv[++i]);
+        else if (!std::strcmp(argv[i], "--coast") && i + 1 < argc) coast = std::atof(argv[++i]);
         else a.push_back(argv[i]);
     }
     if (a.empty()) return usage();
@@ -308,7 +311,7 @@ int main(int argc, char** argv)
             std::fprintf(stderr, "Antrieb nicht bereit (%s, Fehler 0x%04X) - erst 'ack'\n", focp_state_name(st.state), st.faults);
             return 1;
         }
-        dev.configureScope(sig, static_cast<uint16_t>(std::atoi(a[4])), scopeCapacity(dev, total + 2.0, std::atoi(a[4])));
+        dev.configureScope(sig, static_cast<uint16_t>(std::atoi(a[4])), scopeCapacity(dev, total + 2.0 + coast, std::atoi(a[4])));
         dev.runScope(true);
         std::this_thread::sleep_for(300ms);       // a little standstill before the start
         dev.setReference(rpm);
@@ -321,9 +324,16 @@ int main(int argc, char** argv)
             std::printf("%8.2f s  Soll %.0f rpm\n", nowS(), steps[k].first);
             clean = recordLoop(dev, steps[k].second, seq, true);
         }
-        stopDrive(dev);
-        std::printf("%8.2f s  Soll 0, DISABLE%s\n", nowS(), clean ? "" : (g_stop ? " (abgebrochen)" : " (Fehler)"));
-        recordLoop(dev, 1.0, seq, false);          // run-down
+        if (coast > 0.0 && clean) {
+            dev.disable();                         // freemode at speed, no ramp
+            std::printf("%8.2f s  DISABLE ohne Rampe (Auslauf %.1f s)\n", nowS(), coast);
+            recordLoop(dev, coast, seq, false);
+            dev.setReference(0.0f);
+        } else {
+            stopDrive(dev);
+            std::printf("%8.2f s  Soll 0, DISABLE%s\n", nowS(), clean ? "" : (g_stop ? " (abgebrochen)" : " (Fehler)"));
+            recordLoop(dev, 1.0, seq, false);      // run-down
+        }
         dev.runScope(false);
         std::this_thread::sleep_for(100ms);
         saveCsv(dev, a[5]);
